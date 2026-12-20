@@ -20,7 +20,7 @@ android {
     versionName = "1.0.0"
 
     buildConfigField("String", "GOOGLE_WALLET_ISSUER_ID", "\"3388000000023275160\"")
-    buildConfigField("String", "GOOGLE_WALLET_CLASS_SUFFIX", "\"cardora_business_card_v1\"")
+    buildConfigField("String", "GOOGLE_WALLET_CLASS_SUFFIX", "\"cardora_business_card\"")
     buildConfigField("String", "GOOGLE_WALLET_ISSUER_EMAIL", "\"\"")
     buildConfigField("String", "GOOGLE_WALLET_LOGO_URL", "\"\"")
     buildConfigField("String", "CARDORA_API_BASE_URL", "\"\"")
