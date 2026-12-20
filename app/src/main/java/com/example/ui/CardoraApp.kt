@@ -127,6 +127,7 @@ fun CardoraApp(
     viewModel: CardoraViewModel,
     launchAction: LaunchShortcutAction = LaunchShortcutAction.NONE,
     onLaunchActionConsumed: () -> Unit = {},
+    onRefreshWalletAvailability: (() -> Unit)? = null,
     onWalletSaveRequested: (com.example.data.remote.WalletOperationResult.LaunchSaveFlow) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -610,7 +611,14 @@ fun CardoraApp(
                                 viewModel.googleWalletService.resolveWalletQrPayload(target)
                             }
                             LaunchedEffect(target.id) {
-                                viewModel.refreshWalletAvailability(context.findActivity() ?: context)
+                                if (onRefreshWalletAvailability != null) {
+                                    onRefreshWalletAvailability()
+                                } else {
+                                    viewModel.refreshWalletAvailability(context.findActivity() ?: context)
+                                }
+                            }
+                            val signingInfo = remember(viewModel.googleWalletService) {
+                                viewModel.googleWalletService.installedSigningInfo
                             }
                             WalletScreen(
                                 profile = target,
@@ -630,7 +638,11 @@ fun CardoraApp(
                                 },
                                 onNavigateBack = { navController.popBackStack() },
                                 issuanceMode = viewModel.googleWalletService.issuanceMode,
-                                isInvalidIssuerIdConfigured = viewModel.googleWalletService.isInvalidIssuerIdConfigured
+                                isInvalidIssuerIdConfigured = viewModel.googleWalletService.isInvalidIssuerIdConfigured,
+                                walletClassId = viewModel.googleWalletService.fullClassId,
+                                installedPackageName = signingInfo.packageName,
+                                installedSigningSha1 = signingInfo.primarySha1,
+                                onFeedback = viewModel::showMessage
                             )
                         }
                     }

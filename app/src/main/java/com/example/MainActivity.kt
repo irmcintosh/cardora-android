@@ -1,6 +1,5 @@
 package com.example
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -12,9 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.data.remote.GoogleWalletService
+import com.example.data.remote.WalletActivityResult
 import com.example.ui.CardoraApp
 import com.example.ui.CardoraViewModel
 import com.example.ui.LaunchShortcutAction
+import com.google.android.gms.pay.Pay
 import com.google.android.gms.pay.PayClient
 
 class MainActivity : ComponentActivity() {
@@ -22,6 +23,8 @@ class MainActivity : ComponentActivity() {
     private val viewModel: CardoraViewModel by viewModels {
         CardoraViewModel.Factory(application as CardoraApplication)
     }
+
+    private lateinit var walletClient: PayClient
 
     private var launchAction by mutableStateOf(LaunchShortcutAction.NONE)
     private var pendingWalletProfileId: String? = null
@@ -31,6 +34,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Initialize Activity-scoped Google Wallet PayClient per official Android SDK guide
+        walletClient = Pay.getClient(this)
+        viewModel.refreshWalletAvailability(checkContext = this, payClientOverride = walletClient)
+
         if (savedInstanceState != null) {
             pendingWalletProfileId = savedInstanceState.getString(KEY_PENDING_WALLET_PROFILE_ID)
             pendingWalletPassObjectId = savedInstanceState.getString(KEY_PENDING_WALLET_PASS_OBJECT_ID)
@@ -44,6 +52,12 @@ class MainActivity : ComponentActivity() {
                 viewModel = viewModel,
                 launchAction = launchAction,
                 onLaunchActionConsumed = { launchAction = LaunchShortcutAction.NONE },
+                onRefreshWalletAvailability = {
+                    viewModel.refreshWalletAvailability(
+                        checkContext = this,
+                        payClientOverride = walletClient
+                    )
+                },
                 onWalletSaveRequested = { request ->
                     pendingWalletProfileId = request.profileId
                     pendingWalletPassObjectId = request.passObjectId
@@ -52,13 +66,12 @@ class MainActivity : ComponentActivity() {
                         .launchSaveFlow(
                             activity = this,
                             request = request,
+                            payClient = walletClient,
                             requestCode = GoogleWalletService.WALLET_SAVE_REQUEST_CODE
                         )
                         .onFailure { err ->
-                            Log.w("CardoraWallet", "Failed to launch Google Wallet save flow", err)
-                            pendingWalletProfileId = null
-                            pendingWalletPassObjectId = null
-                            pendingWalletIsUpdate = false
+                            Log.w(TAG, "Failed to launch Google Wallet save flow", err)
+                            clearPendingWalletState()
                             viewModel.onWalletSaveFlowCompleted()
                             viewModel.showMessage(
                                 "Google Wallet could not be opened on this device.",
@@ -91,23 +104,21 @@ class MainActivity : ComponentActivity() {
             val profileId = pendingWalletProfileId
             val passObjectId = pendingWalletPassObjectId
             val isUpdate = pendingWalletIsUpdate
-            pendingWalletProfileId = null
-            pendingWalletPassObjectId = null
-            pendingWalletIsUpdate = false
+            clearPendingWalletState()
 
-            when (resultCode) {
-                Activity.RESULT_OK -> {
+            when (val result = GoogleWalletService.parseSavePassesActivityResult(resultCode, data)) {
+                WalletActivityResult.Saved -> {
                     if (profileId != null && passObjectId != null) {
                         viewModel.markWalletPassSaved(profileId, passObjectId, isUpdate)
                     } else {
                         viewModel.onWalletSaveFlowCompleted()
                     }
                 }
-                Activity.RESULT_CANCELED -> {
+                WalletActivityResult.Canceled -> {
                     viewModel.onWalletSaveFlowCompleted()
                     viewModel.showMessage("Google Wallet pass save was canceled.")
                 }
-                PayClient.SavePassesResult.API_UNAVAILABLE -> {
+                WalletActivityResult.ApiUnavailable -> {
                     viewModel.onWalletSaveFlowCompleted()
                     viewModel.markWalletUnavailableOnDevice()
                     viewModel.showMessage(
@@ -115,26 +126,28 @@ class MainActivity : ComponentActivity() {
                         isError = true
                     )
                 }
-                PayClient.SavePassesResult.SAVE_ERROR,
-                PayClient.SavePassesResult.INTERNAL_ERROR -> {
+                is WalletActivityResult.SaveError -> {
+                    Log.w(TAG, "Google Wallet SAVE_ERROR: ${result.apiErrorMessage ?: "no details"}")
                     viewModel.onWalletSaveFlowCompleted()
-                    val rawApiDetails = data?.getStringExtra(PayClient.EXTRA_API_ERROR_MESSAGE)
-                        ?.replace('\n', ' ')
-                        ?.trim()
-                    Log.w(
-                        "CardoraWallet",
-                        "Google Wallet save failed (resultCode=$resultCode): ${rawApiDetails ?: "no details"}"
-                    )
-                    val userMessage = if (!rawApiDetails.isNullOrBlank()) {
-                        val conciseDetails = rawApiDetails.take(140)
-                        "Google Wallet couldn't save this pass: $conciseDetails"
+                    val msg = if (!result.apiErrorMessage.isNullOrBlank()) {
+                        "Google Wallet couldn't save this pass: ${result.apiErrorMessage.take(140)}"
                     } else {
-                        "Could not add this pass to Google Wallet right now. Please try again."
+                        "Google Wallet couldn't save this pass. Verify your app signing SHA-1 is authorized in Google Pay & Wallet Console."
                     }
-                    viewModel.showMessage(userMessage, isError = true)
+                    viewModel.showMessage(msg, isError = true)
                 }
-                else -> {
-                    Log.w("CardoraWallet", "Unexpected Google Wallet resultCode=$resultCode")
+                is WalletActivityResult.InternalError -> {
+                    Log.w(TAG, "Google Wallet INTERNAL_ERROR: ${result.apiErrorMessage ?: "no details"}")
+                    viewModel.onWalletSaveFlowCompleted()
+                    val msg = if (!result.apiErrorMessage.isNullOrBlank()) {
+                        "Google Wallet error: ${result.apiErrorMessage.take(140)}"
+                    } else {
+                        "Google Wallet encountered a temporary error. Please try again."
+                    }
+                    viewModel.showMessage(msg, isError = true)
+                }
+                is WalletActivityResult.Unexpected -> {
+                    Log.w(TAG, "Unexpected Google Wallet resultCode=${result.resultCode}")
                     viewModel.onWalletSaveFlowCompleted()
                     viewModel.showMessage(
                         "Could not add this pass to Google Wallet right now.",
@@ -143,6 +156,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun clearPendingWalletState() {
+        pendingWalletProfileId = null
+        pendingWalletPassObjectId = null
+        pendingWalletIsUpdate = false
     }
 
     private fun parseIntentAction(intent: Intent?) {
@@ -154,6 +173,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val TAG = "CardoraWallet"
         const val ACTION_OPEN_PRIMARY_MY_CARD = "com.aistudio.cardora.ACTION_OPEN_PRIMARY_MY_CARD"
         const val ACTION_SHOW_PRIMARY_QR = "com.aistudio.cardora.ACTION_SHOW_PRIMARY_QR"
         const val ACTION_OPEN_SHARE = "com.aistudio.cardora.ACTION_OPEN_SHARE"

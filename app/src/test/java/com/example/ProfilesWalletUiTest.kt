@@ -87,16 +87,18 @@ class ProfilesWalletUiTest {
             CardoraTheme(themeMode = AppThemeMode.DARK) {
                 MyCardsScreen(
                     profiles = listOf(primaryCard, secondaryCard),
-                    activeProfileId = activeIdState,
+                    featuredProfileId = primaryCard.id,
+                    viewedProfileId = activeIdState,
                     primaryProfileId = primaryCard.id,
                     themeMode = AppThemeMode.DARK,
                     onCreateNewProfile = {},
                     onLoadSampleDemo = {},
                     onOpenCompleteCard = { openedCompleteCardId = it },
-                    onSetActiveProfile = {
+                    onSetViewedProfile = {
                         activeChangedTo = it
                         activeIdState = it
                     },
+                    onSetFeaturedProfile = {},
                     onSetPrimaryProfile = { primaryChangedTo = it },
                     onEditProfile = { editedId = it },
                     onCustomizeAppearance = { appearanceId = it },
@@ -200,13 +202,15 @@ class ProfilesWalletUiTest {
             CardoraTheme(themeMode = AppThemeMode.DARK) {
                 MyCardsScreen(
                     profiles = listOf(primaryCard, secondaryCard),
-                    activeProfileId = activeIdState,
+                    featuredProfileId = primaryCard.id,
+                    viewedProfileId = activeIdState,
                     primaryProfileId = primaryCard.id,
                     themeMode = AppThemeMode.DARK,
                     onCreateNewProfile = {},
                     onLoadSampleDemo = {},
                     onOpenCompleteCard = {},
-                    onSetActiveProfile = { activeIdState = it },
+                    onSetViewedProfile = { activeIdState = it },
+                    onSetFeaturedProfile = {},
                     onSetPrimaryProfile = { primaryChangeCount++ },
                     onEditProfile = {},
                     onCustomizeAppearance = {},
@@ -235,13 +239,15 @@ class ProfilesWalletUiTest {
             CardoraTheme(themeMode = AppThemeMode.LIGHT) {
                 MyCardsScreen(
                     profiles = listOf(primaryCard),
-                    activeProfileId = primaryCard.id,
+                    featuredProfileId = primaryCard.id,
+                    viewedProfileId = primaryCard.id,
                     primaryProfileId = primaryCard.id,
                     themeMode = AppThemeMode.LIGHT,
                     onCreateNewProfile = {},
                     onLoadSampleDemo = {},
                     onOpenCompleteCard = {},
-                    onSetActiveProfile = {},
+                    onSetViewedProfile = {},
+                    onSetFeaturedProfile = {},
                     onSetPrimaryProfile = {},
                     onEditProfile = {},
                     onCustomizeAppearance = {},
@@ -276,7 +282,7 @@ class ProfilesWalletUiTest {
                         CardDetailScreen(
                             profile = longLabelCard,
                             isPrimaryProfile = true,
-                            isActiveProfile = true,
+                            isFeaturedProfile = true,
                             themeMode = AppThemeMode.DARK,
                             onNavigateBack = {},
                             onEditCard = {},

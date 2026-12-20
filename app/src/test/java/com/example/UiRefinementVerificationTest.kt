@@ -123,7 +123,7 @@ class UiRefinementVerificationTest {
                 CardDetailScreen(
                     profile = primaryProfile,
                     isPrimaryProfile = true,
-                    isActiveProfile = true,
+                    isFeaturedProfile = true,
                     themeMode = AppThemeMode.DARK,
                     onNavigateBack = { navigatedBack = true },
                     onEditCard = { editedId = it },
@@ -209,7 +209,7 @@ class UiRefinementVerificationTest {
             swipeLeft(startX = width * 0.8f, endX = width * 0.1f, durationMillis = 250)
         }
         composeRule.waitForIdle()
-        assertEquals(secondaryProfile.id, viewModel.uiState.value.activeProfileId)
+        assertEquals(secondaryProfile.id, viewModel.uiState.value.viewedProfileId)
         assertEquals(primaryProfile.id, viewModel.uiState.value.primaryProfileId)
 
         // Switching to Share still defaults to Primary profile
@@ -224,7 +224,7 @@ class UiRefinementVerificationTest {
 
         composeRule.onNodeWithTag("card_detail_renderer").assertIsDisplayed()
         composeRule.onNodeWithText("Principal Product Architect").assertIsDisplayed()
-        assertEquals(primaryProfile.id, viewModel.uiState.value.activeProfileId)
+        assertEquals(primaryProfile.id, viewModel.uiState.value.viewedProfileId)
 
         // Back from Complete Business Card returns to My Cards wallet
         composeRule.onNodeWithTag("card_detail_back_button").performClick()

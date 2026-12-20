@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
@@ -94,7 +98,11 @@ fun WalletScreen(
     } else {
         WalletIssuanceMode.UNCONFIGURED
     },
-    isInvalidIssuerIdConfigured: Boolean = false
+    isInvalidIssuerIdConfigured: Boolean = false,
+    walletClassId: String = "",
+    installedPackageName: String = "",
+    installedSigningSha1: String? = null,
+    onFeedback: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
 
@@ -420,6 +428,60 @@ fun WalletScreen(
                                     value = profile.stableWalletPassId,
                                     monospaced = true
                                 )
+                                if (walletClassId.isNotBlank()) {
+                                    TechnicalDetailRow(
+                                        label = "Wallet class identifier",
+                                        value = walletClassId,
+                                        monospaced = true
+                                    )
+                                }
+                                if (installedPackageName.isNotBlank()) {
+                                    TechnicalDetailRow(
+                                        label = "Android package",
+                                        value = installedPackageName,
+                                        monospaced = true
+                                    )
+                                }
+                                if (!installedSigningSha1.isNullOrBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Installed app signing SHA-1",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = installedSigningSha1,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.testTag("wallet_installed_sha1_value")
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                clipboard?.setPrimaryClip(
+                                                    ClipData.newPlainText("Cardora Signing SHA-1", installedSigningSha1)
+                                                )
+                                                onFeedback("Installed signing SHA-1 copied.", false)
+                                            },
+                                            modifier = Modifier.testTag("wallet_copy_sha1_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ContentCopy,
+                                                contentDescription = "Copy installed signing SHA-1",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
                                 TechnicalDetailRow(
                                     label = "QR payload format",
                                     value = if (isHostedQr) "Approved HTTPS Hosted URL" else "Compact vCard 3.0"

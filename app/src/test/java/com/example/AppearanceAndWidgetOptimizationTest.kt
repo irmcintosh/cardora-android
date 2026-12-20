@@ -215,7 +215,7 @@ class AppearanceAndWidgetOptimizationTest {
                         appearance = CardAppearance(style = currentStyle, accent = AccentPreset.AMETHYST)
                     ),
                     isPrimary = true,
-                    isActive = true,
+                    isFeatured = true,
                     isSelected = true,
                     isExpanded = false,
                     isDarkTheme = true

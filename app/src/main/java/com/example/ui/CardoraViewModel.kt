@@ -126,13 +126,21 @@ class CardoraViewModel(
         refreshWalletAvailability()
     }
 
-    fun refreshWalletAvailability(checkContext: android.content.Context? = null) {
+    fun refreshWalletAvailability(
+        checkContext: android.content.Context? = null,
+        payClientOverride: com.google.android.gms.pay.PayClient? = null
+    ) {
         if (checkContext != null) {
-            googleWalletService.checkWalletApiAvailability(checkContext) { availability ->
+            googleWalletService.checkWalletApiAvailability(
+                checkContext = checkContext,
+                payClientOverride = payClientOverride
+            ) { availability ->
                 _walletAvailability.value = availability
             }
         } else {
-            googleWalletService.checkWalletApiAvailability { availability ->
+            googleWalletService.checkWalletApiAvailability(
+                payClientOverride = payClientOverride
+            ) { availability ->
                 _walletAvailability.value = availability
             }
         }
