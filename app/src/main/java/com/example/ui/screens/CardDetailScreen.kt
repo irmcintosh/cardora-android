@@ -74,7 +74,7 @@ import com.example.util.ShareHelper
 fun CardDetailScreen(
     profile: BusinessCardProfile,
     isPrimaryProfile: Boolean,
-    isActiveProfile: Boolean,
+    isFeaturedProfile: Boolean,
     themeMode: AppThemeMode,
     onNavigateBack: () -> Unit,
     onEditCard: (String) -> Unit,
@@ -175,9 +175,9 @@ fun CardDetailScreen(
                                 .weight(1f, fill = false)
                                 .testTag("card_detail_title")
                         )
-                        if (isPrimaryProfile || isActiveProfile) {
+                        if (isPrimaryProfile || isFeaturedProfile) {
                             CardDetailStatusBadge(
-                                text = if (isPrimaryProfile) "Primary" else "Active",
+                                text = if (isPrimaryProfile) "Primary" else "Featured",
                                 isPrimary = isPrimaryProfile
                             )
                         }

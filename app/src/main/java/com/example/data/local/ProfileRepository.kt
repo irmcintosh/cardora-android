@@ -58,6 +58,10 @@ class ProfileRepository(
         if (assignedNewPrimary) {
             preferencesStore.setPrimaryProfileId(withWalletId.id)
         }
+        val assignedNewFeatured = makePrimaryIfFirst && (existingCount == 0 || prefs.featuredProfileId.isNullOrBlank())
+        if (assignedNewFeatured) {
+            preferencesStore.setFeaturedProfileId(withWalletId.id)
+        }
         preferencesStore.setOnboardingCompleted(true)
 
         val effectivePrimaryId = if (assignedNewPrimary) withWalletId.id else prefs.primaryProfileId
@@ -106,12 +110,18 @@ class ProfileRepository(
         }
         val prefs = preferencesStore.getPreferencesOnce()
         val deletedWasPrimary = prefs.primaryProfileId == profileId
+        val newPrimaryId = if (deletedWasPrimary) remaining.firstOrNull()?.id else prefs.primaryProfileId
         if (deletedWasPrimary) {
-            preferencesStore.setPrimaryProfileId(remaining.firstOrNull()?.id)
+            preferencesStore.setPrimaryProfileId(newPrimaryId)
+        }
+        val deletedWasFeatured = prefs.featuredProfileId == profileId
+        if (deletedWasFeatured) {
+            val fallbackFeatured = newPrimaryId?.takeIf { id -> remaining.any { it.id == id } }
+                ?: remaining.firstOrNull()?.id
+            preferencesStore.setFeaturedProfileId(fallbackFeatured)
         }
         val snapshot = WidgetSnapshotStore.loadSnapshot(context)
         if (deletedWasPrimary || remaining.isEmpty() || snapshot == null || snapshot.profileId == profileId) {
-            val newPrimaryId = if (deletedWasPrimary) remaining.firstOrNull()?.id else prefs.primaryProfileId
             val newPrimary = remaining.firstOrNull { it.id == newPrimaryId } ?: remaining.firstOrNull()
             if (newPrimary == null) {
                 WidgetSnapshotStore.clearToEmptyState(context)
@@ -129,6 +139,10 @@ class ProfileRepository(
             ?: dao.getAllOnce().firstOrNull()?.toDomain()
         WidgetSnapshotStore.syncFromAuthoritative(context, primary, prefs.themeMode)
         CardoraWidgetProvider.refreshWidgets(context)
+    }
+
+    suspend fun setFeaturedProfile(profileId: String) {
+        preferencesStore.setFeaturedProfileId(profileId)
     }
 
     suspend fun setThemeMode(mode: AppThemeMode) {
@@ -184,13 +198,17 @@ class ProfileRepository(
     suspend fun replaceAllProfilesAtomic(
         profiles: List<BusinessCardProfile>,
         primaryProfileId: String?,
-        themeMode: AppThemeMode?
+        themeMode: AppThemeMode?,
+        featuredProfileId: String? = null
     ) {
         val entities = profiles.map { CardProfileEntity.fromDomain(it) }
         dao.replaceAllAtomic(entities)
         val validPrimary = primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: profiles.firstOrNull()?.id
+        val validFeatured = featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
+            ?: validPrimary
         preferencesStore.setPrimaryProfileId(validPrimary)
+        preferencesStore.setFeaturedProfileId(validFeatured)
         if (themeMode != null) {
             preferencesStore.setThemeMode(themeMode)
         }

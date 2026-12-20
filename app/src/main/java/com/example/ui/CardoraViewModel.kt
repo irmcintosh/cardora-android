@@ -33,7 +33,8 @@ data class CardoraUiState(
     val isLoading: Boolean = true,
     val profiles: List<BusinessCardProfile> = emptyList(),
     val primaryProfileId: String? = null,
-    val activeProfileId: String? = null,
+    val featuredProfileId: String? = null,
+    val viewedProfileId: String? = null,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val walletSdkAvailability: WalletSdkAvailability = WalletSdkAvailability.CHECKING,
     val isBusy: Boolean = false,
@@ -43,11 +44,14 @@ data class CardoraUiState(
     val primaryProfile: BusinessCardProfile?
         get() = profiles.firstOrNull { it.id == primaryProfileId } ?: profiles.firstOrNull()
 
-    val activeProfile: BusinessCardProfile?
-        get() = profiles.firstOrNull { it.id == activeProfileId } ?: primaryProfile
+    val featuredProfile: BusinessCardProfile?
+        get() = profiles.firstOrNull { it.id == featuredProfileId } ?: primaryProfile
+
+    val viewedProfile: BusinessCardProfile?
+        get() = profiles.firstOrNull { it.id == viewedProfileId } ?: featuredProfile
 
     val activeAccent: AccentPreset
-        get() = activeProfile?.appearance?.accent ?: AccentPreset.SAPPHIRE
+        get() = viewedProfile?.appearance?.accent ?: AccentPreset.SAPPHIRE
 }
 
 data class StatusMessage(
@@ -62,8 +66,8 @@ class CardoraViewModel(
     val googleWalletService: GoogleWalletService
 ) : ViewModel() {
 
-    private val _activeProfileId = MutableStateFlow<String?>(null)
-    private var hasInitializedSessionActive = false
+    private val _viewedProfileId = MutableStateFlow<String?>(null)
+    private var hasInitializedSessionViewed = false
 
     private val _walletAvailability = MutableStateFlow(WalletSdkAvailability.CHECKING)
     private val _isBusy = MutableStateFlow(false)
@@ -77,29 +81,32 @@ class CardoraViewModel(
     val uiState: StateFlow<CardoraUiState> = combine(
         repository.profilesFlow,
         repository.preferencesFlow,
-        _activeProfileId,
+        _viewedProfileId,
         _walletAvailability,
         combine(_isBusy, _statusBanner, _restorePreview) { busy, status, preview ->
             Triple(busy, status, preview)
         }
-    ) { profiles, prefs, sessionActiveId, walletAvail, extra ->
+    ) { profiles, prefs, sessionViewedId, walletAvail, extra ->
         val validPrimary = prefs.primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: profiles.firstOrNull()?.id
+        val validFeatured = prefs.featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
+            ?: validPrimary
 
-        // Initialize session active profile from primary profile on first load
-        if (!hasInitializedSessionActive && profiles.isNotEmpty()) {
-            hasInitializedSessionActive = true
-            _activeProfileId.value = validPrimary
+        // Initialize temporary browsing selection from the persisted Featured card on app open
+        if (!hasInitializedSessionViewed && profiles.isNotEmpty()) {
+            hasInitializedSessionViewed = true
+            _viewedProfileId.value = validFeatured
         }
 
-        val resolvedActive = sessionActiveId?.takeIf { id -> profiles.any { it.id == id } }
-            ?: validPrimary
+        val resolvedViewed = sessionViewedId?.takeIf { id -> profiles.any { it.id == id } }
+            ?: validFeatured
 
         CardoraUiState(
             isLoading = false,
             profiles = profiles,
             primaryProfileId = validPrimary,
-            activeProfileId = resolvedActive,
+            featuredProfileId = validFeatured,
+            viewedProfileId = resolvedViewed,
             themeMode = prefs.themeMode,
             walletSdkAvailability = walletAvail,
             isBusy = extra.first,
@@ -119,10 +126,20 @@ class CardoraViewModel(
         refreshWalletAvailability()
     }
 
-    fun refreshWalletAvailability() {
-        googleWalletService.checkWalletApiAvailability { availability ->
-            _walletAvailability.value = availability
+    fun refreshWalletAvailability(checkContext: android.content.Context? = null) {
+        if (checkContext != null) {
+            googleWalletService.checkWalletApiAvailability(checkContext) { availability ->
+                _walletAvailability.value = availability
+            }
+        } else {
+            googleWalletService.checkWalletApiAvailability { availability ->
+                _walletAvailability.value = availability
+            }
         }
+    }
+
+    fun markWalletUnavailableOnDevice() {
+        _walletAvailability.value = WalletSdkAvailability.UNAVAILABLE_ON_DEVICE
     }
 
     fun getProfileById(id: String?): BusinessCardProfile? {
@@ -131,23 +148,38 @@ class CardoraViewModel(
     }
 
     /**
-     * Switches the active session card displayed on My Card WITHOUT changing primary.
+     * Updates the temporary currently viewed card while browsing My Cards.
+     * Does NOT modify persisted Featured Card or Primary Card preferences.
      */
-    fun setActiveProfile(profileId: String) {
+    fun setViewedProfile(profileId: String) {
         if (uiState.value.profiles.any { it.id == profileId }) {
-            hasInitializedSessionActive = true
-            _activeProfileId.value = profileId
+            hasInitializedSessionViewed = true
+            _viewedProfileId.value = profileId
         }
     }
 
     /**
-     * Designates the primary profile (persisted across restarts) WITHOUT unexpectedly
-     * replacing the user's current active session profile.
+     * Designates the persistent Featured Card (foreground card when My Cards opens)
+     * WITHOUT changing Primary Card. Also brings the newly featured card into view.
+     */
+    fun setFeaturedProfile(profileId: String) {
+        if (uiState.value.profiles.none { it.id == profileId }) return
+        hasInitializedSessionViewed = true
+        _viewedProfileId.value = profileId
+        viewModelScope.launch {
+            repository.setFeaturedProfile(profileId)
+            showMessage("Featured card updated.")
+        }
+    }
+
+    /**
+     * Designates the persistent Primary Card (default card for Share tab & widget)
+     * WITHOUT replacing the Featured Card or current browsing selection.
      */
     fun setPrimaryProfile(profileId: String) {
         viewModelScope.launch {
             repository.setPrimaryProfile(profileId)
-            showMessage("Primary profile updated.")
+            showMessage("Primary card updated.")
         }
     }
 
@@ -159,12 +191,9 @@ class CardoraViewModel(
         viewModelScope.launch {
             val wasEmpty = uiState.value.profiles.isEmpty()
             val saved = repository.saveProfile(profile, makePrimaryIfFirst = true)
-            if (wasEmpty) {
-                hasInitializedSessionActive = true
-                _activeProfileId.value = saved.id
-            } else if (isNewCard) {
-                hasInitializedSessionActive = true
-                _activeProfileId.value = saved.id
+            if (wasEmpty || isNewCard) {
+                hasInitializedSessionViewed = true
+                _viewedProfileId.value = saved.id
             }
             showMessage(if (isNewCard) "Business card created." else "Changes saved.")
             onSaved(saved)
@@ -175,8 +204,8 @@ class CardoraViewModel(
         viewModelScope.launch {
             val demo = DemoProfileFactory.createSampleProfile()
             val saved = repository.saveProfile(demo, makePrimaryIfFirst = true)
-            hasInitializedSessionActive = true
-            _activeProfileId.value = saved.id
+            hasInitializedSessionViewed = true
+            _viewedProfileId.value = saved.id
             showMessage("Optional sample demo card loaded.")
             onLoaded(saved)
         }
@@ -191,13 +220,14 @@ class CardoraViewModel(
 
     fun deleteProfile(profileId: String) {
         viewModelScope.launch {
-            val wasActive = _activeProfileId.value == profileId
+            val wasViewed = _viewedProfileId.value == profileId
             repository.deleteProfile(profileId)
-            if (wasActive) {
+            if (wasViewed) {
                 val remaining = repository.getAllProfilesOnce()
                 val prefs = repository.getPreferencesOnce()
-                _activeProfileId.value = prefs.primaryProfileId
+                _viewedProfileId.value = prefs.featuredProfileId
                     ?.takeIf { id -> remaining.any { it.id == id } }
+                    ?: prefs.primaryProfileId?.takeIf { id -> remaining.any { it.id == id } }
                     ?: remaining.firstOrNull()?.id
             }
             showMessage("Profile deleted.")
@@ -269,8 +299,8 @@ class CardoraViewModel(
                     val newPrimary = preview.document.primaryProfileId
                         ?.takeIf { id -> restoredProfiles.any { it.id == id } }
                         ?: restoredProfiles.firstOrNull()?.id
-                    hasInitializedSessionActive = true
-                    _activeProfileId.value = newPrimary
+                    hasInitializedSessionViewed = true
+                    _viewedProfileId.value = newPrimary
                     _restorePreview.value = null
                     showMessage("Restored ${restoredProfiles.size} profile(s) from backup.")
                 }.onFailure { err ->
@@ -288,8 +318,8 @@ class CardoraViewModel(
     fun deleteAllLocalData() {
         viewModelScope.launch {
             repository.deleteAllLocalData()
-            _activeProfileId.value = null
-            hasInitializedSessionActive = false
+            _viewedProfileId.value = null
+            hasInitializedSessionViewed = false
             showMessage("All local Cardora data deleted.")
         }
     }
@@ -398,20 +428,12 @@ class CardoraViewModel(
         val profile = getProfileById(profileId) ?: return
         val requiresDeviceSdk = !isUpdate || !profile.walletConfig.isIssued || !googleWalletService.supportsInPlaceRemoteUpdate
         if (googleWalletService.isLiveIssuanceConfigured && requiresDeviceSdk) {
-            when (_walletAvailability.value) {
-                WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED -> {
-                    showMessage(
-                        "Update Google Play services to add passes to Google Wallet.",
-                        isError = true
-                    )
-                    return
-                }
-                WalletSdkAvailability.UNAVAILABLE_ON_DEVICE -> {
-                    showMessage("Google Wallet is unavailable on this device.", isError = true)
-                    return
-                }
-                WalletSdkAvailability.CHECKING,
-                WalletSdkAvailability.AVAILABLE -> Unit
+            if (_walletAvailability.value == WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED) {
+                showMessage(
+                    "Update Google Play services to add passes to Google Wallet.",
+                    isError = true
+                )
+                return
             }
         }
         viewModelScope.launch {

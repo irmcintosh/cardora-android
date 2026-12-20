@@ -116,12 +116,12 @@ fun HelpFaqScreen(
                         answer = "Open the Profiles tab and tap + New Card to maintain separate identities—such as corporate, consulting, or event cards—each with its own contact details, style, and accent color."
                     ),
                     FaqQuestion(
-                        question = "Understanding Primary and Active profiles",
-                        answer = "Your Primary profile is saved across app restarts and serves as the default card when you open the Share tab. Your Active profile is session-specific and determines which card is displayed on My Card."
+                        question = "Understanding Primary and Featured cards",
+                        answer = "Your Primary card is saved across app restarts and serves as the default card when you open the Share tab. Your Featured card is also saved across app restarts and determines which card appears in the foreground when My Cards opens."
                     ),
                     FaqQuestion(
-                        question = "Switching between profiles",
-                        answer = "Tap Switch on My Card or open the Profiles tab, expand your wallet stack, select a card, and choose View Card or Set as Active from its menu (⋯). Browsing the wallet stack or temporarily sharing another card never alters your Primary or Active designation."
+                        question = "Switching and browsing cards",
+                        answer = "Swipe horizontally or expand your wallet stack in My Cards to browse cards temporarily. To change defaults, open a card's menu (⋯) and choose Set as Featured or Set as Primary. Browsing, expanding the stack, or temporarily sharing another card never alters your Primary or Featured designation."
                     ),
                     FaqQuestion(
                         question = "Using the wallet-style profile stack",

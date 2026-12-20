@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.util.Log
 import com.example.BuildConfig
 import com.example.data.local.CardoraJson
 import com.example.domain.VCardGenerator
@@ -13,6 +14,7 @@ import com.example.model.CustomShareSelection
 import com.example.ui.theme.hexString
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.pay.Pay
 import com.google.android.gms.pay.PayApiAvailabilityStatus
 import com.google.android.gms.pay.PayClient
@@ -136,9 +138,12 @@ class GoogleWalletService(
             .create(CardoraBackendApi::class.java)
     }
 
-    fun checkWalletApiAvailability(onResult: (WalletSdkAvailability) -> Unit) {
+    fun checkWalletApiAvailability(
+        checkContext: Context = context,
+        onResult: (WalletSdkAvailability) -> Unit
+    ) {
         try {
-            val gmsStatus = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
+            val gmsStatus = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(checkContext)
             when (gmsStatus) {
                 ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> {
                     onResult(WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED)
@@ -152,7 +157,11 @@ class GoogleWalletService(
                 }
             }
 
-            val payClient = Pay.getClient(context)
+            val payClient = if (checkContext is Activity) {
+                Pay.getClient(checkContext)
+            } else {
+                Pay.getClient(checkContext)
+            }
             val requestType = if (issuanceMode == WalletIssuanceMode.BACKEND_SIGNED_JWT) {
                 PayClient.RequestType.SAVE_PASSES_JWT
             } else {
@@ -163,13 +172,22 @@ class GoogleWalletService(
                     if (status == PayApiAvailabilityStatus.AVAILABLE) {
                         onResult(WalletSdkAvailability.AVAILABLE)
                     } else {
+                        Log.w("CardoraWallet", "Google Wallet API availability returned status=$status")
                         onResult(WalletSdkAvailability.UNAVAILABLE_ON_DEVICE)
                     }
                 }
-                .addOnFailureListener {
-                    onResult(WalletSdkAvailability.UNAVAILABLE_ON_DEVICE)
+                .addOnFailureListener { err ->
+                    Log.w("CardoraWallet", "Google Wallet API availability check failed", err)
+                    if (err is ApiException &&
+                        err.statusCode == ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED
+                    ) {
+                        onResult(WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED)
+                    } else {
+                        onResult(WalletSdkAvailability.UNAVAILABLE_ON_DEVICE)
+                    }
                 }
-        } catch (_: Exception) {
+        } catch (err: Exception) {
+            Log.w("CardoraWallet", "Unexpected error checking Google Wallet API availability", err)
             onResult(WalletSdkAvailability.UNAVAILABLE_ON_DEVICE)
         }
     }

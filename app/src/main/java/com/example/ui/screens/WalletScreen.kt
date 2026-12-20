@@ -278,7 +278,7 @@ fun WalletScreen(
                     walletSdkAvailability == WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED ->
                         "Update Google Play services to add passes to Google Wallet."
                     walletSdkAvailability == WalletSdkAvailability.UNAVAILABLE_ON_DEVICE ->
-                        "Google Wallet is unavailable on this device."
+                        "Google Wallet availability could not be confirmed. Tap above to try opening Google Wallet."
                     else -> null
                 }
                 if (limitationText != null) {

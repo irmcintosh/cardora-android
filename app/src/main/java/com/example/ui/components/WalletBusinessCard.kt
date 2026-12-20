@@ -61,16 +61,16 @@ import java.io.File
  * the consolidated My Cards wallet stack.
  *
  * Matches the approved My Cards visual design:
- * - Upper-left: organization / card label pill (+ inline Primary/Active cues when expanded).
+ * - Upper-left: organization / card label pill (+ inline Primary/Featured cues when expanded).
  * - Upper-right (collapsed foreground card): discreet translucent 3-dot overflow icon.
  * - Middle: rounded-square profile photograph / initials on left; full name, title & dept·org on right.
- * - Footer: Primary & Active pill badges on left; Cardora geometric emblem & wordmark on right.
+ * - Footer: Primary & Featured pill badges on left; Cardora geometric emblem & wordmark on right.
  */
 @Composable
 fun WalletBusinessCard(
     profile: BusinessCardProfile,
     isPrimary: Boolean,
-    isActive: Boolean,
+    isFeatured: Boolean,
     isSelected: Boolean,
     isExpanded: Boolean,
     isDarkTheme: Boolean,
@@ -113,7 +113,7 @@ fun WalletBusinessCard(
     } else {
         profile.appearance.accent.accentContainer(isDark = false)
     }
-    val activeBadgeColor = if (usesDarkFace) Color(0xFF4ADE80) else Color(0xFF059669)
+    val featuredBadgeColor = if (usesDarkFace) Color(0xFF4ADE80) else Color(0xFF059669)
 
     val borderColor = when {
         isSelected -> effectiveAccent.copy(alpha = 0.78f)
@@ -186,7 +186,7 @@ fun WalletBusinessCard(
                     .padding(start = startPad, end = 16.dp, top = topPad, bottom = 12.dp),
                 verticalArrangement = if (isExpanded) Arrangement.Top else Arrangement.SpaceBetween
             ) {
-                // TOP ROW: Upper-left Organization / Label Pill (+ expanded Primary/Active indicators)
+                // TOP ROW: Upper-left Organization / Label Pill (+ expanded Primary/Featured indicators)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -230,10 +230,10 @@ fun WalletBusinessCard(
                                 usesDarkFace = usesDarkFace
                             )
                         }
-                        if (isActive) {
+                        if (isFeatured) {
                             WalletInlineStatusDot(
-                                label = "Active",
-                                accent = activeBadgeColor,
+                                label = "Featured",
+                                accent = featuredBadgeColor,
                                 usesDarkFace = usesDarkFace
                             )
                         }
@@ -326,7 +326,7 @@ fun WalletBusinessCard(
                     Spacer(Modifier.weight(1f))
                 }
 
-                // FOOTER ROW: Primary & Active badges on left + Cardora mark & wordmark on right
+                // FOOTER ROW: Primary & Featured badges on left + Cardora mark & wordmark on right
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,13 +343,13 @@ fun WalletBusinessCard(
                                 usesDarkFace = usesDarkFace
                             )
                         }
-                        if (isActive) {
-                            WalletActiveBadge(
-                                activeColor = activeBadgeColor,
+                        if (isFeatured) {
+                            WalletFeaturedBadge(
+                                featuredColor = featuredBadgeColor,
                                 usesDarkFace = usesDarkFace
                             )
                         }
-                        if (profile.isDemoData && !isPrimary && !isActive) {
+                        if (profile.isDemoData && !isPrimary && !isFeatured) {
                             WalletStatusPill(
                                 text = "Sample",
                                 bg = if (usesDarkFace) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9),
@@ -697,11 +697,11 @@ private fun WalletPrimaryBadge(accent: Color, usesDarkFace: Boolean) {
 }
 
 @Composable
-private fun WalletActiveBadge(activeColor: Color, usesDarkFace: Boolean) {
+private fun WalletFeaturedBadge(featuredColor: Color, usesDarkFace: Boolean) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = activeColor.copy(alpha = if (usesDarkFace) 0.14f else 0.12f),
-        border = BorderStroke(1.dp, activeColor.copy(alpha = 0.72f))
+        color = featuredColor.copy(alpha = if (usesDarkFace) 0.14f else 0.12f),
+        border = BorderStroke(1.dp, featuredColor.copy(alpha = 0.72f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -710,18 +710,18 @@ private fun WalletActiveBadge(activeColor: Color, usesDarkFace: Boolean) {
         ) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
-                contentDescription = "Active profile",
-                tint = activeColor,
+                contentDescription = "Featured card",
+                tint = featuredColor,
                 modifier = Modifier.size(13.dp)
             )
             Text(
-                text = "Active",
+                text = "Featured",
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.5.sp
                 ),
-                color = activeColor,
+                color = featuredColor,
                 maxLines = 1,
                 softWrap = false
             )

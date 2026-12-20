@@ -1,6 +1,8 @@
 package com.example.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -171,12 +173,16 @@ fun CardoraApp(
         // Handle Google Wallet SDK save flow invocation (native savePasses or signed savePassesJwt)
         LaunchedEffect(pendingWalletSave) {
             val req = pendingWalletSave ?: return@LaunchedEffect
-            val activity = context as? Activity
+            val activity = context.findActivity()
             if (activity != null) {
                 onWalletSaveRequested(req)
                 viewModel.consumePendingWalletSave()
             } else {
                 viewModel.onWalletSaveFlowCompleted()
+                viewModel.showMessage(
+                    "Google Wallet could not be opened from this screen.",
+                    isError = true
+                )
             }
         }
 
@@ -185,7 +191,7 @@ fun CardoraApp(
             val primary = uiState.primaryProfile ?: return@LaunchedEffect
             when (launchAction) {
                 LaunchShortcutAction.OPEN_PRIMARY_MY_CARD -> {
-                    viewModel.setActiveProfile(primary.id)
+                    viewModel.setViewedProfile(primary.id)
                     navController.navigate(CardoraRoutes.cardDetail(primary.id)) {
                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
                         launchSingleTop = true
@@ -311,17 +317,21 @@ fun CardoraApp(
                         composable(CardoraRoutes.ROUTE_MY_CARDS) {
                             MyCardsScreen(
                                 profiles = uiState.profiles,
-                                activeProfileId = uiState.activeProfileId,
+                                featuredProfileId = uiState.featuredProfileId,
+                                viewedProfileId = uiState.viewedProfileId,
                                 primaryProfileId = uiState.primaryProfileId,
                                 themeMode = uiState.themeMode,
                                 onCreateNewProfile = { navController.navigate(CardoraRoutes.editor("new")) },
                                 onLoadSampleDemo = { viewModel.loadOptionalDemoProfile() },
                                 onOpenCompleteCard = { id ->
-                                    viewModel.setActiveProfile(id)
+                                    viewModel.setViewedProfile(id)
                                     navController.navigate(CardoraRoutes.cardDetail(id))
                                 },
-                                onSetActiveProfile = { id ->
-                                    viewModel.setActiveProfile(id)
+                                onSetViewedProfile = { id ->
+                                    viewModel.setViewedProfile(id)
+                                },
+                                onSetFeaturedProfile = { id ->
+                                    viewModel.setFeaturedProfile(id)
                                 },
                                 onSetPrimaryProfile = { id ->
                                     viewModel.setPrimaryProfile(id)
@@ -399,7 +409,7 @@ fun CardoraApp(
                         ) { entry ->
                             val idArg = entry.arguments?.getString("profileId")
                             val target = viewModel.getProfileById(idArg)
-                                ?: uiState.activeProfile
+                                ?: uiState.viewedProfile
                                 ?: uiState.primaryProfile
                             if (target == null) {
                                 LaunchedEffect(Unit) { navController.popBackStack() }
@@ -408,7 +418,7 @@ fun CardoraApp(
                             CardDetailScreen(
                                 profile = target,
                                 isPrimaryProfile = target.id == uiState.primaryProfileId,
-                                isActiveProfile = target.id == uiState.activeProfileId,
+                                isFeaturedProfile = target.id == uiState.featuredProfileId,
                                 themeMode = uiState.themeMode,
                                 onNavigateBack = { navController.popBackStack() },
                                 onEditCard = { id -> navController.navigate(CardoraRoutes.editor(id)) },
@@ -489,7 +499,7 @@ fun CardoraApp(
                             arguments = listOf(navArgument("profileId") { type = NavType.StringType })
                         ) { entry ->
                             val idArg = entry.arguments?.getString("profileId")
-                            val target = viewModel.getProfileById(idArg) ?: uiState.activeProfile ?: return@composable
+                            val target = viewModel.getProfileById(idArg) ?: uiState.viewedProfile ?: return@composable
                             AppearanceEditorScreen(
                                 profile = target,
                                 currentThemeMode = uiState.themeMode,
@@ -518,7 +528,7 @@ fun CardoraApp(
                             arguments = listOf(navArgument("profileId") { type = NavType.StringType })
                         ) { entry ->
                             val idArg = entry.arguments?.getString("profileId")
-                            val target = viewModel.getProfileById(idArg) ?: uiState.activeProfile ?: return@composable
+                            val target = viewModel.getProfileById(idArg) ?: uiState.viewedProfile ?: return@composable
                             val draft = appearanceDrafts[target.id] ?: target.appearance
                             AppearanceFullPreviewScreen(
                                 profile = target,
@@ -599,6 +609,9 @@ fun CardoraApp(
                             val (qrPayload, isHostedQr) = remember(target) {
                                 viewModel.googleWalletService.resolveWalletQrPayload(target)
                             }
+                            LaunchedEffect(target.id) {
+                                viewModel.refreshWalletAvailability(context.findActivity() ?: context)
+                            }
                             WalletScreen(
                                 profile = target,
                                 qrPayload = qrPayload,
@@ -615,7 +628,9 @@ fun CardoraApp(
                                 onUpdateWalletPass = {
                                     viewModel.requestAddOrUpdateWalletPass(target.id, isUpdate = true)
                                 },
-                                onNavigateBack = { navController.popBackStack() }
+                                onNavigateBack = { navController.popBackStack() },
+                                issuanceMode = viewModel.googleWalletService.issuanceMode,
+                                isInvalidIssuerIdConfigured = viewModel.googleWalletService.isInvalidIssuerIdConfigured
                             )
                         }
                     }
@@ -623,4 +638,10 @@ fun CardoraApp(
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

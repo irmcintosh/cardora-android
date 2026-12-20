@@ -145,13 +145,15 @@ import kotlin.math.abs
 @Composable
 fun MyCardsScreen(
     profiles: List<BusinessCardProfile>,
-    activeProfileId: String?,
+    featuredProfileId: String?,
+    viewedProfileId: String?,
     primaryProfileId: String?,
     themeMode: AppThemeMode = AppThemeMode.DARK,
     onCreateNewProfile: () -> Unit,
     onLoadSampleDemo: () -> Unit,
     onOpenCompleteCard: (String) -> Unit,
-    onSetActiveProfile: (String) -> Unit,
+    onSetViewedProfile: (String) -> Unit,
+    onSetFeaturedProfile: (String) -> Unit,
     onSetPrimaryProfile: (String) -> Unit,
     onEditProfile: (String) -> Unit,
     onCustomizeAppearance: (String) -> Unit,
@@ -187,22 +189,28 @@ fun MyCardsScreen(
     var showTopOverflowMenu by remember { mutableStateOf(false) }
     var menuProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var profilePendingDelete by remember { mutableStateOf<BusinessCardProfile?>(null) }
-    var pendingActiveSyncId by remember { mutableStateOf<String?>(null) }
+    var pendingViewedSyncId by remember { mutableStateOf<String?>(null) }
 
-    // Foreground profile follows session-specific Active profile (initialized from Primary)
-    val resolvedActiveId = remember(profiles, activeProfileId, primaryProfileId) {
-        activeProfileId?.takeIf { id -> profiles.any { it.id == id } }
+    // Persistent Featured card (default foreground card on app launch)
+    val resolvedFeaturedId = remember(profiles, featuredProfileId, primaryProfileId) {
+        featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: profiles.firstOrNull()?.id
     }
-    val activeIndex = remember(profiles, resolvedActiveId) {
-        profiles.indexOfFirst { it.id == resolvedActiveId }.coerceAtLeast(0)
-    }
-    val activeProfile = profiles.getOrNull(activeIndex)
 
-    LaunchedEffect(resolvedActiveId) {
-        if (pendingActiveSyncId == resolvedActiveId) {
-            pendingActiveSyncId = null
+    // Temporary Currently Viewed card while browsing (initialized from Featured on launch)
+    val resolvedViewedId = remember(profiles, viewedProfileId, resolvedFeaturedId) {
+        viewedProfileId?.takeIf { id -> profiles.any { it.id == id } }
+            ?: resolvedFeaturedId
+    }
+    val viewedIndex = remember(profiles, resolvedViewedId) {
+        profiles.indexOfFirst { it.id == resolvedViewedId }.coerceAtLeast(0)
+    }
+    val viewedProfile = profiles.getOrNull(viewedIndex)
+
+    LaunchedEffect(resolvedViewedId) {
+        if (pendingViewedSyncId == resolvedViewedId) {
+            pendingViewedSyncId = null
         }
     }
 
@@ -210,7 +218,7 @@ fun MyCardsScreen(
         if (profiles.isEmpty()) {
             isExpanded = false
             menuProfileId = null
-            pendingActiveSyncId = null
+            pendingViewedSyncId = null
         } else if (profiles.size < 2 && isExpanded) {
             isExpanded = false
         }
@@ -233,7 +241,7 @@ fun MyCardsScreen(
             MyCardsActionSheetContent(
                 profile = sheetTargetProfile,
                 isPrimary = sheetTargetProfile.id == primaryProfileId,
-                isActive = sheetTargetProfile.id == activeProfile?.id,
+                isFeatured = sheetTargetProfile.id == resolvedFeaturedId,
                 isDarkTheme = isDarkTheme,
                 onClose = { menuProfileId = null },
                 onEditProfile = {
@@ -252,10 +260,10 @@ fun MyCardsScreen(
                     menuProfileId = null
                     onSetPrimaryProfile(sheetTargetProfile.id)
                 },
-                onSetActive = {
+                onSetFeatured = {
                     menuProfileId = null
-                    pendingActiveSyncId = sheetTargetProfile.id
-                    onSetActiveProfile(sheetTargetProfile.id)
+                    pendingViewedSyncId = sheetTargetProfile.id
+                    onSetFeaturedProfile(sheetTargetProfile.id)
                     isExpanded = false
                 },
                 onDuplicateCard = {
@@ -468,7 +476,7 @@ fun MyCardsScreen(
             Spacer(Modifier.height(18.dp))
 
             // 3. Empty State (preserves the 3-tab bottom navigation shell)
-            if (profiles.isEmpty() || activeProfile == null) {
+            if (profiles.isEmpty() || viewedProfile == null) {
                 EmptyMyCardsWalletState(
                     onCreateFirstCard = onCreateNewProfile,
                     onLoadSampleDemo = onLoadSampleDemo
@@ -523,7 +531,7 @@ fun MyCardsScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Tap a card to activate · Swipe up to collapse",
+                            text = "Tap a card to view · Swipe up to collapse",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -544,15 +552,16 @@ fun MyCardsScreen(
                 ) {
                     ExpandedWalletStack(
                         profiles = profiles,
-                        activeProfileId = activeProfile.id,
+                        viewedProfileId = viewedProfile.id,
+                        featuredProfileId = resolvedFeaturedId,
                         primaryProfileId = primaryProfileId,
                         isDarkTheme = isDarkTheme,
                         reducedMotion = reducedMotion,
                         onOpenCardMenu = { id -> menuProfileId = id },
-                        onActivateAndCollapse = { chosenId ->
-                            if (chosenId != activeProfile.id) {
-                                pendingActiveSyncId = chosenId
-                                onSetActiveProfile(chosenId)
+                        onViewAndCollapse = { chosenId ->
+                            if (chosenId != viewedProfile.id) {
+                                pendingViewedSyncId = chosenId
+                                onSetViewedProfile(chosenId)
                             }
                             isExpanded = false
                         }
@@ -560,22 +569,23 @@ fun MyCardsScreen(
                     Spacer(Modifier.height(24.dp))
                 }
             } else {
-                val targetPage = remember(profiles, pendingActiveSyncId, activeIndex) {
-                    val pendingIdx = pendingActiveSyncId?.let { id ->
+                val targetPage = remember(profiles, pendingViewedSyncId, viewedIndex) {
+                    val pendingIdx = pendingViewedSyncId?.let { id ->
                         profiles.indexOfFirst { it.id == id }
                     } ?: -1
-                    if (pendingIdx in profiles.indices) pendingIdx else activeIndex
+                    if (pendingIdx in profiles.indices) pendingIdx else viewedIndex
                 }
                 val pagerState = rememberPagerState(
                     initialPage = targetPage,
                     pageCount = { profiles.size }
                 )
 
-                val currentActiveIdState = rememberUpdatedState(activeProfile.id)
+                val currentViewedIdState = rememberUpdatedState(viewedProfile.id)
                 val currentProfilesState = rememberUpdatedState(profiles)
-                val pendingSyncState = rememberUpdatedState(pendingActiveSyncId)
+                val pendingSyncState = rememberUpdatedState(pendingViewedSyncId)
 
-                // Sync pager -> Active profile when user swipes horizontally
+                // Sync pager -> temporary Currently Viewed card when user swipes horizontally
+                // Does NOT change persisted Featured or Primary card preferences
                 LaunchedEffect(pagerState) {
                     snapshotFlow { pagerState.currentPage }
                         .distinctUntilChanged()
@@ -585,14 +595,14 @@ fun MyCardsScreen(
                             if (
                                 target != null &&
                                 pendingSyncState.value == null &&
-                                target.id != currentActiveIdState.value
+                                target.id != currentViewedIdState.value
                             ) {
-                                onSetActiveProfile(target.id)
+                                onSetViewedProfile(target.id)
                             }
                         }
                 }
 
-                // Sync Active profile -> pager when changed externally (expanded selection, widget, etc.)
+                // Sync Currently Viewed card -> pager when changed externally (expanded selection, Set as Featured, widget, etc.)
                 LaunchedEffect(targetPage, profiles.size) {
                     if (pagerState.currentPage != targetPage && targetPage in profiles.indices) {
                         pagerState.scrollToPage(targetPage)
@@ -618,7 +628,8 @@ fun MyCardsScreen(
 
                     CollapsedWalletStackWithPager(
                         profiles = profiles,
-                        activeProfile = activeProfile,
+                        viewedProfile = viewedProfile,
+                        featuredProfileId = resolvedFeaturedId,
                         primaryProfileId = primaryProfileId,
                         pagerState = pagerState,
                         isDarkTheme = isDarkTheme,
@@ -631,8 +642,8 @@ fun MyCardsScreen(
                     if (hasMultiple) {
                         Spacer(Modifier.height(16.dp))
 
-                        // Pagination dots synced with foreground Active card (scrollable if > 6 profiles)
-                        val dotAccent = activeProfile.appearance.accent.accentColor(isDark = isDarkTheme)
+                        // Pagination dots synced with foreground Currently Viewed card (scrollable if > 6 profiles)
+                        val dotAccent = viewedProfile.appearance.accent.accentColor(isDark = isDarkTheme)
                         LazyRow(
                             state = paginationListState,
                             horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
@@ -663,7 +674,7 @@ fun MyCardsScreen(
                                         .height(48.dp)
                                         .clip(CircleShape)
                                         .clickable(role = Role.Tab) {
-                                            onSetActiveProfile(item.id)
+                                            onSetViewedProfile(item.id)
                                             scope.launch {
                                                 pagerState.animateScrollToPage(index)
                                             }
@@ -722,7 +733,8 @@ fun MyCardsScreen(
 @Composable
 private fun CollapsedWalletStackWithPager(
     profiles: List<BusinessCardProfile>,
-    activeProfile: BusinessCardProfile,
+    viewedProfile: BusinessCardProfile,
+    featuredProfileId: String?,
     primaryProfileId: String?,
     pagerState: androidx.compose.foundation.pager.PagerState,
     isDarkTheme: Boolean,
@@ -732,8 +744,8 @@ private fun CollapsedWalletStackWithPager(
     onOpenCardMenu: (String) -> Unit
 ) {
     val hasMultiple = profiles.size >= 2
-    val backProfiles = remember(profiles, activeProfile.id) {
-        profiles.filter { it.id != activeProfile.id }
+    val backProfiles = remember(profiles, viewedProfile.id) {
+        profiles.filter { it.id != viewedProfile.id }
     }
     val maxVisiblePeeks = minOf(backProfiles.size, 2)
     val peekStep = 11.dp
@@ -753,7 +765,7 @@ private fun CollapsedWalletStackWithPager(
         val cardHeight = cardWidth / 1.586f
 
         val verticalGestureModifier = if (hasMultiple) {
-            Modifier.pointerInput(profiles.size, activeProfile.id) {
+            Modifier.pointerInput(profiles.size, viewedProfile.id) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     var dragDelta = 0f
@@ -807,7 +819,7 @@ private fun CollapsedWalletStackWithPager(
                         WalletBusinessCard(
                             profile = backProfile,
                             isPrimary = backProfile.id == primaryProfileId,
-                            isActive = false,
+                            isFeatured = false,
                             isSelected = false,
                             isExpanded = false,
                             isDarkTheme = isDarkTheme,
@@ -844,7 +856,7 @@ private fun CollapsedWalletStackWithPager(
                 WalletBusinessCard(
                     profile = profile,
                     isPrimary = profile.id == primaryProfileId,
-                    isActive = profile.id == activeProfile.id,
+                    isFeatured = profile.id == featuredProfileId,
                     isSelected = isForeground,
                     isExpanded = false,
                     isDarkTheme = isDarkTheme,
@@ -870,20 +882,21 @@ private fun CollapsedWalletStackWithPager(
 @Composable
 private fun ExpandedWalletStack(
     profiles: List<BusinessCardProfile>,
-    activeProfileId: String?,
+    viewedProfileId: String?,
+    featuredProfileId: String?,
     primaryProfileId: String?,
     isDarkTheme: Boolean,
     reducedMotion: Boolean,
     onOpenCardMenu: (String) -> Unit,
-    onActivateAndCollapse: (String) -> Unit
+    onViewAndCollapse: (String) -> Unit
 ) {
     val step = 144.dp
     val dpSpec = if (reducedMotion) snap<Dp>() else tween(260, easing = FastOutSlowInEasing)
 
-    // Render non-Active cards behind (0..lastIndex-1) and Active card LAST so Active stays visually frontmost
-    val orderedProfiles = remember(profiles, activeProfileId) {
-        val active = profiles.firstOrNull { it.id == activeProfileId }
-        if (active == null) profiles else profiles.filter { it.id != activeProfileId } + active
+    // Render other cards behind (0..lastIndex-1) and the currently viewed card LAST so it stays visually frontmost
+    val orderedProfiles = remember(profiles, viewedProfileId) {
+        val viewed = profiles.firstOrNull { it.id == viewedProfileId }
+        if (viewed == null) profiles else profiles.filter { it.id != viewedProfileId } + viewed
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -902,18 +915,19 @@ private fun ExpandedWalletStack(
                 .align(Alignment.TopCenter)
         ) {
             orderedProfiles.forEachIndexed { index, profile ->
-                val isCardActive = profile.id == activeProfileId
+                val isCardViewed = profile.id == viewedProfileId
+                val isCardFeatured = profile.id == featuredProfileId
                 key(profile.id) {
                     val interactionSource = remember { MutableInteractionSource() }
                     WalletBusinessCard(
                         profile = profile,
                         isPrimary = profile.id == primaryProfileId,
-                        isActive = isCardActive,
-                        isSelected = isCardActive,
+                        isFeatured = isCardFeatured,
+                        isSelected = isCardViewed,
                         isExpanded = true,
                         isDarkTheme = isDarkTheme,
-                        shadowElevation = if (isCardActive) 14.dp else 6.dp,
-                        depthScrimAlpha = if (isCardActive) 0f else 0.06f,
+                        shadowElevation = if (isCardViewed) 14.dp else 6.dp,
+                        depthScrimAlpha = if (isCardViewed) 0f else 0.06f,
                         onOverflowClick = { onOpenCardMenu(profile.id) },
                         modifier = Modifier
                             .zIndex(index.toFloat())
@@ -922,7 +936,7 @@ private fun ExpandedWalletStack(
                                 interactionSource = interactionSource,
                                 indication = null
                             ) {
-                                onActivateAndCollapse(profile.id)
+                                onViewAndCollapse(profile.id)
                             }
                             .testTag("wallet_card_${profile.id}")
                     )
@@ -936,14 +950,14 @@ private fun ExpandedWalletStack(
 private fun MyCardsActionSheetContent(
     profile: BusinessCardProfile,
     isPrimary: Boolean,
-    isActive: Boolean,
+    isFeatured: Boolean,
     isDarkTheme: Boolean,
     onClose: () -> Unit,
     onEditProfile: () -> Unit,
     onCustomizeAppearance: () -> Unit,
     onShareCard: () -> Unit,
     onSetPrimary: () -> Unit,
-    onSetActive: () -> Unit,
+    onSetFeatured: () -> Unit,
     onDuplicateCard: () -> Unit,
     onAddToGoogleWallet: () -> Unit,
     onDeleteCard: () -> Unit
@@ -1057,17 +1071,17 @@ private fun MyCardsActionSheetContent(
             testTag = "wallet_sheet_set_primary"
         )
         WalletSheetActionRow(
-            icon = if (isActive) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-            label = "Set as Active",
-            statusBadge = if (isActive) "Active" else null,
-            enabled = !isActive,
-            iconTint = if (isActive) {
+            icon = if (isFeatured) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+            label = "Set as Featured",
+            statusBadge = if (isFeatured) "Featured" else null,
+            enabled = !isFeatured,
+            iconTint = if (isFeatured) {
                 if (isDarkTheme) Color(0xFF4ADE80) else Color(0xFF059669)
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            onClick = onSetActive,
-            testTag = "wallet_sheet_set_active"
+            onClick = onSetFeatured,
+            testTag = "wallet_sheet_set_featured"
         )
         WalletSheetActionRow(
             icon = Icons.Outlined.ContentCopy,

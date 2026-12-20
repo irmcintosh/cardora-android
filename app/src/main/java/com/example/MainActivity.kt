@@ -3,6 +3,7 @@ package com.example
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,7 +54,8 @@ class MainActivity : ComponentActivity() {
                             request = request,
                             requestCode = GoogleWalletService.WALLET_SAVE_REQUEST_CODE
                         )
-                        .onFailure {
+                        .onFailure { err ->
+                            Log.w("CardoraWallet", "Failed to launch Google Wallet save flow", err)
                             pendingWalletProfileId = null
                             pendingWalletPassObjectId = null
                             pendingWalletIsUpdate = false
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
                 }
                 PayClient.SavePassesResult.API_UNAVAILABLE -> {
                     viewModel.onWalletSaveFlowCompleted()
+                    viewModel.markWalletUnavailableOnDevice()
                     viewModel.showMessage(
                         "Google Wallet is unavailable on this device.",
                         isError = true
@@ -115,15 +118,23 @@ class MainActivity : ComponentActivity() {
                 PayClient.SavePassesResult.SAVE_ERROR,
                 PayClient.SavePassesResult.INTERNAL_ERROR -> {
                     viewModel.onWalletSaveFlowCompleted()
-                    val hasApiDetails = !data?.getStringExtra(PayClient.EXTRA_API_ERROR_MESSAGE).isNullOrBlank()
-                    val userMessage = if (hasApiDetails) {
-                        "Google Wallet couldn't save this pass. Verify your connection and pass configuration, then try again."
+                    val rawApiDetails = data?.getStringExtra(PayClient.EXTRA_API_ERROR_MESSAGE)
+                        ?.replace('\n', ' ')
+                        ?.trim()
+                    Log.w(
+                        "CardoraWallet",
+                        "Google Wallet save failed (resultCode=$resultCode): ${rawApiDetails ?: "no details"}"
+                    )
+                    val userMessage = if (!rawApiDetails.isNullOrBlank()) {
+                        val conciseDetails = rawApiDetails.take(140)
+                        "Google Wallet couldn't save this pass: $conciseDetails"
                     } else {
                         "Could not add this pass to Google Wallet right now. Please try again."
                     }
                     viewModel.showMessage(userMessage, isError = true)
                 }
                 else -> {
+                    Log.w("CardoraWallet", "Unexpected Google Wallet resultCode=$resultCode")
                     viewModel.onWalletSaveFlowCompleted()
                     viewModel.showMessage(
                         "Could not add this pass to Google Wallet right now.",

@@ -16,6 +16,7 @@ private val Context.cardoraDataStore: DataStore<Preferences> by preferencesDataS
 
 data class AppPreferences(
     val primaryProfileId: String? = null,
+    val featuredProfileId: String? = null,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val hasCompletedOnboarding: Boolean = false
 )
@@ -24,6 +25,7 @@ class PreferencesStore(private val context: Context) {
 
     private object Keys {
         val PRIMARY_PROFILE_ID = stringPreferencesKey("primary_profile_id")
+        val FEATURED_PROFILE_ID = stringPreferencesKey("featured_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
@@ -34,6 +36,7 @@ class PreferencesStore(private val context: Context) {
         } ?: AppThemeMode.DARK
         AppPreferences(
             primaryProfileId = prefs[Keys.PRIMARY_PROFILE_ID],
+            featuredProfileId = prefs[Keys.FEATURED_PROFILE_ID],
             themeMode = mode,
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false
         )
@@ -47,6 +50,16 @@ class PreferencesStore(private val context: Context) {
                 prefs.remove(Keys.PRIMARY_PROFILE_ID)
             } else {
                 prefs[Keys.PRIMARY_PROFILE_ID] = profileId
+            }
+        }
+    }
+
+    suspend fun setFeaturedProfileId(profileId: String?) {
+        context.cardoraDataStore.edit { prefs ->
+            if (profileId.isNullOrBlank()) {
+                prefs.remove(Keys.FEATURED_PROFILE_ID)
+            } else {
+                prefs[Keys.FEATURED_PROFILE_ID] = profileId
             }
         }
     }
