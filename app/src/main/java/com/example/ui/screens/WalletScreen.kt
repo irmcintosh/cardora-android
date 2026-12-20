@@ -102,6 +102,7 @@ fun WalletScreen(
     walletClassId: String = "",
     installedPackageName: String = "",
     installedSigningSha1: String? = null,
+    showDeveloperDiagnostics: Boolean = false,
     onFeedback: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -117,7 +118,7 @@ fun WalletScreen(
         )
     }
 
-    var showAdvancedDetails by rememberSaveable { mutableStateOf(false) }
+    var showAdvancedDetails by rememberSaveable(showDeveloperDiagnostics) { mutableStateOf(false) }
     var showFullPreviewDialog by remember { mutableStateOf(false) }
     var showPassStatusDialog by remember { mutableStateOf(false) }
 
@@ -355,8 +356,8 @@ fun WalletScreen(
                     }
                 }
 
-                // 4. Collapsible Advanced Details Section (hidden by default)
-                Surface(
+                // 4. Collapsible Advanced Details Section (only visible when Developer mode is enabled)
+                if (showDeveloperDiagnostics) Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

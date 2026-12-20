@@ -36,6 +36,7 @@ data class CardoraUiState(
     val featuredProfileId: String? = null,
     val viewedProfileId: String? = null,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val developerModeEnabled: Boolean = false,
     val walletSdkAvailability: WalletSdkAvailability = WalletSdkAvailability.CHECKING,
     val isBusy: Boolean = false,
     val statusBanner: StatusMessage? = null,
@@ -108,6 +109,7 @@ class CardoraViewModel(
             featuredProfileId = validFeatured,
             viewedProfileId = resolvedViewed,
             themeMode = prefs.themeMode,
+            developerModeEnabled = prefs.developerModeEnabled,
             walletSdkAvailability = walletAvail,
             isBusy = extra.first,
             statusBanner = extra.second,
@@ -245,6 +247,12 @@ class CardoraViewModel(
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch {
             repository.setThemeMode(mode)
+        }
+    }
+
+    fun setDeveloperModeEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setDeveloperModeEnabled(enabled)
         }
     }
 

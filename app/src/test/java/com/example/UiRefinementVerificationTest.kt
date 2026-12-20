@@ -458,7 +458,8 @@ class UiRefinementVerificationTest {
                     onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = { addClicked = true },
                     onUpdateWalletPass = { updateClicked = true },
-                    onNavigateBack = {}
+                    onNavigateBack = {},
+                    showDeveloperDiagnostics = true
                 )
             }
         }

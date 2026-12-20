@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -353,14 +355,20 @@ fun HelpFaqScreen(
     }
 }
 
+private const val DEVELOPER_MODE_REQUIRED_TAPS = 7
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutCardoraScreen(
     onNavigateBack: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenTermsOfUse: () -> Unit,
-    onOpenLicenses: () -> Unit
+    onOpenLicenses: () -> Unit,
+    isDeveloperModeEnabled: Boolean = false,
+    onEnableDeveloperMode: () -> Unit = {},
+    onFeedback: (String, Boolean) -> Unit = { _, _ -> }
 ) {
+    var versionTapCount by remember { mutableIntStateOf(0) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -430,12 +438,44 @@ fun AboutCardoraScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
-                    Text(
-                        text = "Version ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.testTag("about_version_text")
-                    )
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(50))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (isDeveloperModeEnabled) {
+                                    onFeedback("Developer mode is already enabled.", false)
+                                } else {
+                                    versionTapCount += 1
+                                    val remaining = DEVELOPER_MODE_REQUIRED_TAPS - versionTapCount
+                                    when {
+                                        remaining <= 0 -> {
+                                            versionTapCount = 0
+                                            onEnableDeveloperMode()
+                                            onFeedback("Developer mode enabled", false)
+                                        }
+                                        remaining <= 3 -> {
+                                            onFeedback(
+                                                "You are $remaining step${if (remaining == 1) "" else "s"} away from enabling developer mode.",
+                                                false
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .testTag("about_version_text"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Version ${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
                     Spacer(Modifier.height(4.dp))
 

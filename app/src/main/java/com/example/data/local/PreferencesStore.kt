@@ -18,7 +18,8 @@ data class AppPreferences(
     val primaryProfileId: String? = null,
     val featuredProfileId: String? = null,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
-    val hasCompletedOnboarding: Boolean = false
+    val hasCompletedOnboarding: Boolean = false,
+    val developerModeEnabled: Boolean = false
 )
 
 class PreferencesStore(private val context: Context) {
@@ -28,6 +29,7 @@ class PreferencesStore(private val context: Context) {
         val FEATURED_PROFILE_ID = stringPreferencesKey("featured_profile_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val DEVELOPER_MODE_ENABLED = booleanPreferencesKey("developer_mode_enabled")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.cardoraDataStore.data.map { prefs ->
@@ -38,7 +40,8 @@ class PreferencesStore(private val context: Context) {
             primaryProfileId = prefs[Keys.PRIMARY_PROFILE_ID],
             featuredProfileId = prefs[Keys.FEATURED_PROFILE_ID],
             themeMode = mode,
-            hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false
+            hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            developerModeEnabled = prefs[Keys.DEVELOPER_MODE_ENABLED] ?: false
         )
     }
 
@@ -73,6 +76,12 @@ class PreferencesStore(private val context: Context) {
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.cardoraDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    suspend fun setDeveloperModeEnabled(enabled: Boolean) {
+        context.cardoraDataStore.edit { prefs ->
+            prefs[Keys.DEVELOPER_MODE_ENABLED] = enabled
         }
     }
 

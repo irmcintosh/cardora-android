@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.PreferencesStore
 import com.example.data.remote.GoogleWalletService
 import com.example.data.remote.WalletActivityResult
 import com.example.data.remote.WalletIssuanceMode
@@ -18,12 +19,15 @@ import com.example.data.remote.WalletOperationResult
 import com.example.data.remote.WalletSdkAvailability
 import com.example.data.remote.WalletServiceConfig
 import com.example.model.AccentPreset
+import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
 import com.example.model.CardAppearance
 import com.example.model.EmailEntry
 import com.example.model.PhoneEntry
 import com.example.model.WalletPassConfig
 import com.example.model.WebsiteEntry
+import com.example.ui.screens.AboutCardoraScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WalletScreen
 import com.example.ui.theme.CardoraTheme
 import com.example.wallet.AppSigningCertificateInspector
@@ -265,7 +269,8 @@ class GoogleWalletIntegrationTest {
                     issuanceMode = WalletIssuanceMode.NATIVE_ANDROID_SDK,
                     walletClassId = "3388000000023275160.cardora_business_card",
                     installedPackageName = "com.aistudio.cardora.vqzjmk",
-                    installedSigningSha1 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD"
+                    installedSigningSha1 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD",
+                    showDeveloperDiagnostics = true
                 )
             }
         }
@@ -280,5 +285,191 @@ class GoogleWalletIntegrationTest {
         composeRule.onNodeWithText("3388000000023275160.cardora_business_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("wallet_installed_sha1_value").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("wallet_copy_sha1_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun walletScreen_hidesAdvancedDetailsByDefaultWhenDeveloperModeDisabled() {
+        val profile = sampleProfile()
+        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        var addClicked = false
+
+        composeRule.setContent {
+            CardoraTheme {
+                WalletScreen(
+                    profile = profile,
+                    qrPayload = qrPayload,
+                    isHostedQr = isHostedQr,
+                    isLiveIssuanceConfigured = true,
+                    walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
+                    isBusy = false,
+                    onSaveWalletPreferences = { _, _ -> },
+                    onAddToWallet = { addClicked = true },
+                    onUpdateWalletPass = {},
+                    onNavigateBack = {},
+                    issuanceMode = WalletIssuanceMode.NATIVE_ANDROID_SDK,
+                    walletClassId = "3388000000023275160.cardora_business_card",
+                    installedPackageName = "com.aistudio.cardora.vqzjmk",
+                    installedSigningSha1 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD"
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("wallet_advanced_details_toggle").assertDoesNotExist()
+        composeRule.onNodeWithTag("wallet_advanced_details_content").assertDoesNotExist()
+        composeRule.onNodeWithTag("wallet_installed_sha1_value").assertDoesNotExist()
+        composeRule.onNodeWithTag("wallet_copy_sha1_button").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("add_to_google_wallet_button").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(addClicked)
+    }
+
+    @Test
+    fun aboutCardoraScreen_sevenTapsShowCountdownAndEnableDeveloperMode() {
+        var enabled = false
+        val feedbackMessages = mutableListOf<String>()
+
+        composeRule.setContent {
+            CardoraTheme {
+                AboutCardoraScreen(
+                    onNavigateBack = {},
+                    onOpenPrivacyPolicy = {},
+                    onOpenTermsOfUse = {},
+                    onOpenLicenses = {},
+                    isDeveloperModeEnabled = enabled,
+                    onEnableDeveloperMode = { enabled = true },
+                    onFeedback = { msg, _ -> feedbackMessages.add(msg) }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // First 3 taps are silent and do not enable developer mode
+        repeat(3) {
+            composeRule.onNodeWithTag("about_version_text").performScrollTo().performClick()
+        }
+        assertFalse(enabled)
+        assertTrue(feedbackMessages.isEmpty())
+
+        // Final 3 taps before activation display countdown notifications
+        composeRule.onNodeWithTag("about_version_text").performClick()
+        composeRule.onNodeWithTag("about_version_text").performClick()
+        composeRule.onNodeWithTag("about_version_text").performClick()
+        assertFalse(enabled)
+        assertEquals(
+            listOf(
+                "You are 3 steps away from enabling developer mode.",
+                "You are 2 steps away from enabling developer mode.",
+                "You are 1 step away from enabling developer mode."
+            ),
+            feedbackMessages
+        )
+
+        // 7th tap enables developer mode
+        composeRule.onNodeWithTag("about_version_text").performClick()
+        assertTrue(enabled)
+        assertEquals("Developer mode enabled", feedbackMessages.last())
+    }
+
+    @Test
+    fun settingsScreen_developerOptionsShownOnlyWhenEnabledAndCanDisable() {
+        var developerMode = false
+        var feedback = ""
+
+        composeRule.setContent {
+            CardoraTheme {
+                SettingsScreen(
+                    themeMode = AppThemeMode.DARK,
+                    profiles = listOf(sampleProfile()),
+                    restorePreview = null,
+                    onSelectTheme = {},
+                    onExportBackupJson = { Result.success("{}") },
+                    onInspectBackupJson = {},
+                    onConfirmRestore = {},
+                    onDismissRestorePreview = {},
+                    onDeleteAllData = {},
+                    onOpenWalletForProfile = {},
+                    onOpenHelpFaq = {},
+                    onOpenPrivacyPolicy = {},
+                    onOpenTermsOfUse = {},
+                    onOpenAboutCardora = {},
+                    onFeedback = { msg, _ -> feedback = msg },
+                    isDeveloperModeEnabled = developerMode,
+                    onDisableDeveloperMode = { developerMode = false }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_disable_developer_mode").assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsScreen_disableDeveloperModeActionTriggersCallback() {
+        var disabledCalled = false
+        var feedback = ""
+
+        composeRule.setContent {
+            CardoraTheme {
+                SettingsScreen(
+                    themeMode = AppThemeMode.DARK,
+                    profiles = listOf(sampleProfile()),
+                    restorePreview = null,
+                    onSelectTheme = {},
+                    onExportBackupJson = { Result.success("{}") },
+                    onInspectBackupJson = {},
+                    onConfirmRestore = {},
+                    onDismissRestorePreview = {},
+                    onDeleteAllData = {},
+                    onOpenWalletForProfile = {},
+                    onOpenHelpFaq = {},
+                    onOpenPrivacyPolicy = {},
+                    onOpenTermsOfUse = {},
+                    onOpenAboutCardora = {},
+                    onFeedback = { msg, _ -> feedback = msg },
+                    isDeveloperModeEnabled = true,
+                    onDisableDeveloperMode = { disabledCalled = true }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Developer options").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_disable_developer_mode").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(disabledCalled)
+        assertEquals("Developer mode disabled.", feedback)
+    }
+
+    @Test
+    fun developerMode_persistsAndDoesNotAffectWalletPassIssuance() = runTest {
+        val store = PreferencesStore(context)
+        store.clearAll()
+        assertFalse(store.getPreferencesOnce().developerModeEnabled)
+
+        val profile = sampleProfile()
+        val service = GoogleWalletService(
+            context = context,
+            config = WalletServiceConfig(
+                apiBaseUrl = "",
+                issuerId = "3388000000023275160",
+                classSuffix = "cardora_business_card"
+            ),
+            networkAvailabilityProvider = { true }
+        )
+
+        val disabledResult = service.requestWalletPass(profile, isUpdate = false) as WalletOperationResult.LaunchSaveFlow
+        assertEquals(WalletLaunchMethod.NATIVE_UNSIGNED_JSON, disabledResult.launchMethod)
+
+        store.setDeveloperModeEnabled(true)
+        assertTrue(PreferencesStore(context).getPreferencesOnce().developerModeEnabled)
+
+        val enabledResult = service.requestWalletPass(profile, isUpdate = false) as WalletOperationResult.LaunchSaveFlow
+        assertEquals(disabledResult.launchMethod, enabledResult.launchMethod)
+        assertEquals(disabledResult.passObjectId, enabledResult.passObjectId)
+        assertEquals(
+            JSONObject(disabledResult.payload).getJSONObject("payload").toString(),
+            JSONObject(enabledResult.payload).getJSONObject("payload").toString()
+        )
+
+        store.setDeveloperModeEnabled(false)
+        assertFalse(PreferencesStore(context).getPreferencesOnce().developerModeEnabled)
     }
 }

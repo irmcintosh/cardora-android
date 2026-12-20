@@ -145,6 +145,10 @@ class ProfileRepository(
         preferencesStore.setFeaturedProfileId(profileId)
     }
 
+    suspend fun setDeveloperModeEnabled(enabled: Boolean) {
+        preferencesStore.setDeveloperModeEnabled(enabled)
+    }
+
     suspend fun setThemeMode(mode: AppThemeMode) {
         preferencesStore.setThemeMode(mode)
         if (WidgetSnapshotStore.updateThemeIfSnapshotValid(context, mode) == null) {

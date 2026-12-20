@@ -400,7 +400,9 @@ fun CardoraApp(
                                     navController.navigate(CardoraRoutes.legal(LegalDocumentType.TERMS))
                                 },
                                 onOpenAboutCardora = { navController.navigate(CardoraRoutes.ROUTE_ABOUT) },
-                                onFeedback = viewModel::showMessage
+                                onFeedback = viewModel::showMessage,
+                                isDeveloperModeEnabled = uiState.developerModeEnabled,
+                                onDisableDeveloperMode = { viewModel.setDeveloperModeEnabled(false) }
                             )
                         }
 
@@ -451,7 +453,10 @@ fun CardoraApp(
                                 },
                                 onOpenLicenses = {
                                     navController.navigate(CardoraRoutes.legal(LegalDocumentType.LICENSES))
-                                }
+                                },
+                                isDeveloperModeEnabled = uiState.developerModeEnabled,
+                                onEnableDeveloperMode = { viewModel.setDeveloperModeEnabled(true) },
+                                onFeedback = viewModel::showMessage
                             )
                         }
 
@@ -642,6 +647,7 @@ fun CardoraApp(
                                 walletClassId = viewModel.googleWalletService.fullClassId,
                                 installedPackageName = signingInfo.packageName,
                                 installedSigningSha1 = signingInfo.primarySha1,
+                                showDeveloperDiagnostics = uiState.developerModeEnabled,
                                 onFeedback = viewModel::showMessage
                             )
                         }

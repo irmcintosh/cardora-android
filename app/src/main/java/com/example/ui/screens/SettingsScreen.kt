@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
@@ -94,7 +95,9 @@ fun SettingsScreen(
     onOpenPrivacyPolicy: () -> Unit,
     onOpenTermsOfUse: () -> Unit,
     onOpenAboutCardora: () -> Unit,
-    onFeedback: (String, Boolean) -> Unit
+    onFeedback: (String, Boolean) -> Unit,
+    isDeveloperModeEnabled: Boolean = false,
+    onDisableDeveloperMode: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -500,7 +503,23 @@ fun SettingsScreen(
                 )
             }
 
-            // 5. ADVANCED
+            // 5. DEVELOPER OPTIONS (shown only when developer mode is enabled)
+            if (isDeveloperModeEnabled) {
+                SettingsGroupSection(title = "Developer options") {
+                    SettingsActionRow(
+                        icon = Icons.Outlined.Code,
+                        title = "Disable Developer Mode",
+                        subtitle = "Hide Google Wallet technical diagnostics",
+                        onClick = {
+                            onDisableDeveloperMode()
+                            onFeedback("Developer mode disabled.", false)
+                        },
+                        modifier = Modifier.testTag("settings_disable_developer_mode")
+                    )
+                }
+            }
+
+            // 6. ADVANCED
             SettingsGroupSection(title = "Advanced") {
                 SettingsActionRow(
                     icon = Icons.Outlined.DeleteForever,
