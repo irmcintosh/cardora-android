@@ -60,7 +60,7 @@ Deploy `backend/server.example.js` behind HTTPS only if you also want **Hosted D
 
 ### Backend Environment Variables (Server Only)
 - `GOOGLE_WALLET_ISSUER_ID` — Numeric Issuer ID from Google Pay & Wallet Console
-- `GOOGLE_WALLET_CLASS_SUFFIX` — Default: `cardora_business_card_v1`
+- `GOOGLE_WALLET_CLASS_SUFFIX` — Default: `cardora_business_card`
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL` — Google Cloud service account email (invited as **Developer** under Google Pay & Wallet Console → **Users**)
 - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` — Service account RSA private key (server environment / Secret Manager only!)
 - `GOOGLE_APPLICATION_CREDENTIALS` — Path to service account JSON on server (for REST API `PATCH` calls)

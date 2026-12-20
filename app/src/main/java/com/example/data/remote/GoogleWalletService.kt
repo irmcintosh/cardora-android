@@ -652,7 +652,7 @@ class GoogleWalletService(
 
     companion object {
         const val WALLET_SAVE_REQUEST_CODE = 1042
-        const val DEFAULT_CLASS_SUFFIX = "cardora_business_card_v1"
+        const val DEFAULT_CLASS_SUFFIX = "cardora_business_card"
         private const val DEFAULT_ISSUER_EMAIL = "wallet@cardora.app"
         private const val MAX_WALLET_QR_BYTES = 1024
         private const val MAX_WALLET_ID_SUFFIX_LENGTH = 64

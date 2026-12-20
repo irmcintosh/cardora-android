@@ -15,7 +15,7 @@ const app = express();
 app.use(express.json({ limit: '4mb' }));
 
 const ISSUER_ID = (process.env.GOOGLE_WALLET_ISSUER_ID || process.env.WALLET_ISSUER_ID || '').trim();
-const CLASS_SUFFIX = (process.env.GOOGLE_WALLET_CLASS_SUFFIX || process.env.WALLET_CLASS_SUFFIX || 'cardora_business_card_v1').trim();
+const CLASS_SUFFIX = (process.env.GOOGLE_WALLET_CLASS_SUFFIX || process.env.WALLET_CLASS_SUFFIX || 'cardora_business_card').trim();
 const CLASS_ID = `${ISSUER_ID}.${CLASS_SUFFIX}`;
 const WALLET_LOGO_URL = (process.env.GOOGLE_WALLET_LOGO_URL || process.env.WALLET_LOGO_URL || '').trim();
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || 'https://cardora.example').replace(/\/$/, '');
