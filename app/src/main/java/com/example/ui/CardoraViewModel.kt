@@ -263,7 +263,8 @@ class CardoraViewModel(
         return backupManager.createBackupJson(
             profiles = state.profiles,
             primaryProfileId = state.primaryProfileId,
-            themeMode = state.themeMode
+            themeMode = state.themeMode,
+            featuredProfileId = state.featuredProfileId
         )
     }
 
@@ -294,13 +295,17 @@ class CardoraViewModel(
                     repository.replaceAllProfilesAtomic(
                         profiles = restoredProfiles,
                         primaryProfileId = preview.document.primaryProfileId,
-                        themeMode = theme
+                        themeMode = theme,
+                        featuredProfileId = preview.document.featuredProfileId
                     )
                     val newPrimary = preview.document.primaryProfileId
                         ?.takeIf { id -> restoredProfiles.any { it.id == id } }
                         ?: restoredProfiles.firstOrNull()?.id
+                    val newFeatured = preview.document.featuredProfileId
+                        ?.takeIf { id -> restoredProfiles.any { it.id == id } }
+                        ?: newPrimary
                     hasInitializedSessionViewed = true
-                    _viewedProfileId.value = newPrimary
+                    _viewedProfileId.value = newFeatured
                     _restorePreview.value = null
                     showMessage("Restored ${restoredProfiles.size} profile(s) from backup.")
                 }.onFailure { err ->

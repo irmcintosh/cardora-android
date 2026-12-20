@@ -18,6 +18,7 @@ data class CardoraBackupDocument(
     val exportedAt: Long = System.currentTimeMillis(),
     val appVersion: String = "1.0.0",
     val primaryProfileId: String? = null,
+    val featuredProfileId: String? = null,
     val themeMode: String = AppThemeMode.DARK.name,
     val profiles: List<CardoraBackupProfileItem> = emptyList(),
     val integritySha256: String = ""
@@ -49,7 +50,8 @@ class BackupManager(private val imageStorage: ImageStorageManager) {
     suspend fun createBackupJson(
         profiles: List<BusinessCardProfile>,
         primaryProfileId: String?,
-        themeMode: AppThemeMode
+        themeMode: AppThemeMode,
+        featuredProfileId: String? = null
     ): Result<String> = runCatching {
         val items = profiles.map { profile ->
             // Strip local filesystem paths; embed actual image bytes as Base64.
@@ -65,12 +67,20 @@ class BackupManager(private val imageStorage: ImageStorageManager) {
             )
         }
 
+        val normalizedPrimaryId = primaryProfileId?.takeIf { id ->
+            id.isNotBlank() && profiles.any { it.id == id }
+        }
+        val normalizedFeaturedId = featuredProfileId?.takeIf { id ->
+            id.isNotBlank() && profiles.any { it.id == id }
+        }
+
         val unsigned = CardoraBackupDocument(
             format = CardoraBackupDocument.FORMAT_IDENTIFIER,
             schemaVersion = CardoraBackupDocument.CURRENT_SCHEMA_VERSION,
             exportedAt = System.currentTimeMillis(),
             appVersion = "1.0.0",
-            primaryProfileId = primaryProfileId,
+            primaryProfileId = normalizedPrimaryId,
+            featuredProfileId = normalizedFeaturedId,
             themeMode = themeMode.name,
             profiles = items,
             integritySha256 = ""
