@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="show_my_qr_code"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutShortLabel="@string/shortcut_show_qr_short"
+        android:shortcutLongLabel="@string/shortcut_show_qr_long"
+        android:shortcutDisabledMessage="@string/shortcut_show_qr_disabled">
+        <intent
+            android:action="com.aistudio.cardora.ACTION_SHOW_PRIMARY_QR"
+            android:targetPackage="com.aistudio.cardora.vqzjmk"
+            android:targetClass="com.example.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

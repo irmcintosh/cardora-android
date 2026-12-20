@@ -1,0 +1,6 @@
+{
+  "name": "Cardora",
+  "description": "Your identity. Wherever you go. Create, personalize, manage, and share digital business cards with QR codes, vCard export, hosted profiles, and Google Wallet passes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

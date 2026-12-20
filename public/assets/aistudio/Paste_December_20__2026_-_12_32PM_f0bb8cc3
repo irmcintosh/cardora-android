@@ -1,0 +1,807 @@
+# Cardora — Appearance Corrections and Widget Performance Optimization
+
+## 1. Objective
+
+Improve the existing Cardora native Android application by resolving visual defects and performance issues identified during physical Android device testing.
+
+This is a targeted corrective development update, not an application redesign.
+
+Create a recovery point before modifying the application. Inspect the existing source code, rendering components, widget implementation, persistence architecture, and relevant tests before making changes.
+
+### Confirmed physical-device testing results
+
+The application owner has confirmed:
+
+- Profile photograph selection works.
+- Cover image selection works.
+- Google Drive image selection works.
+- Profile photographs render across all seven business card designs.
+- The Android 3 × 1 home screen widget successfully installs and renders.
+- The widget experiences a noticeable delay when initially loading the primary profile after being added to the home screen.
+- Classic and Horizon correctly display uploaded cover images.
+- Minimal, Professional, Modern, Executive, and Editorial do not display uploaded cover images.
+- Appearance pagination dots and accent color controls are not visible within the initial screen viewport.
+- The Appearance carousel has inconsistent card heights and excessive unused space beneath shorter designs.
+- Google Wallet remains unconfigured for live pass issuance.
+
+Preserve the confirmed working functionality.
+
+## 2. Task 1 — Universal Cover Image Support
+
+### 2.1 Requirements
+
+All seven business card designs must support the profile's saved cover image.
+
+The cover image is part of the business card's professional identity and must not disappear simply because the user changes their selected design.
+
+Inspect CardRenderer.kt, CardStyleLayouts.kt, and any associated rendering components to determine why five designs do not render the saved cover image.
+
+Reuse the existing image storage, loading, cropping, and persistence functionality.
+
+Do not introduce separate cover images for individual templates.
+
+Each profile must continue using one saved profile photograph and one saved cover image across all seven designs.
+
+### 2.2 Classic — Design 1 of 7
+
+The existing cover image implementation is working.
+
+Preserve:
+
+- Full-width cover banner.
+- Overlapping circular profile photograph.
+- Centered identity information.
+- Existing contact information layout.
+- Existing accent styling.
+
+Do not unnecessarily modify this design.
+
+### 2.3 Minimal — Design 2 of 7
+
+Add a slim, understated cover banner above the existing identity section.
+
+Requirements:
+
+- Use a compact cover image height appropriate for the Minimal design.
+- Preserve the existing left-aligned profile photograph.
+- Preserve the compact name, professional title, and organization layout.
+- Preserve the existing accent underline.
+- Preserve Minimal visible-field customization.
+- Do not introduce unnecessary contact information or decorative elements.
+- Hide the cover region when no cover image exists.
+
+The finished design must remain recognizably Minimal.
+
+### 2.4 Professional — Design 3 of 7
+
+Add a structured rectangular cover banner above the existing professional identity section.
+
+Requirements:
+
+- Preserve the existing accent border or top accent treatment.
+- Preserve the left-aligned rectangular profile photograph.
+- Preserve the organization, name, professional title, and department hierarchy.
+- Maintain the existing professional contact information layout.
+- Ensure the cover image does not interfere with identity text.
+
+The finished design should resemble a polished corporate digital business card.
+
+### 2.5 Modern — Design 4 of 7
+
+Integrate the cover image into the existing modern gradient header.
+
+Requirements:
+
+- Use a visually coordinated cover image region.
+- Preserve the existing square or rounded-square profile photograph.
+- Preserve the organization indicator.
+- Preserve the existing Call, Email, and Map quick actions.
+- Maintain the existing gradient and accent treatment.
+- Ensure identity information remains readable.
+- Avoid placing important text directly over visually busy cover imagery.
+
+The finished design must retain its contemporary visual identity.
+
+### 2.6 Executive — Design 5 of 7
+
+Introduce a refined, centered cover image banner above the existing executive identity section.
+
+Requirements:
+
+- Preserve the elegant serif name typography.
+- Preserve the centered circular profile photograph.
+- Preserve the centered professional title.
+- Preserve the existing decorative accent divider.
+- Use restrained spacing and a sophisticated cover image presentation.
+- Avoid excessive gradients or visual effects.
+
+The finished design should retain its premium executive appearance.
+
+### 2.7 Editorial — Design 6 of 7
+
+Introduce a magazine-inspired cover image region above the existing editorial identity section.
+
+Requirements:
+
+- Preserve the existing vertical accent stripe.
+- Preserve the large serif name typography.
+- Preserve the right-aligned profile photograph.
+- Preserve the existing department and professional title hierarchy.
+- Maintain the editorial contact information layout.
+- Ensure the cover image integrates naturally with the accent stripe and card boundaries.
+
+The finished design must remain visually distinct from Classic and Professional.
+
+### 2.8 Horizon — Design 7 of 7
+
+The existing cover image implementation is working.
+
+Preserve:
+
+- Immersive cover image.
+- Gradient overlay.
+- Integrated profile photograph and identity information.
+- Existing contact information layout.
+
+Ensure identity text remains readable against both light and dark cover images.
+
+Do not unnecessarily redesign Horizon.
+
+### 2.9 Universal image rendering requirements
+
+Apply the following requirements across all seven designs:
+
+- Use the actual saved profile cover image.
+- Preserve the user's saved crop and orientation.
+- Maintain appropriate image proportions.
+- Do not stretch or distort images.
+- Avoid unnecessarily cropping important corporate logos or branding.
+- Support photographs, corporate logos, graphics, and other uploaded cover imagery.
+- Respect card corner radii.
+- Prevent images from extending outside card boundaries.
+- Preserve profile-specific accent colors.
+- Support light and dark application themes.
+- Handle missing, deleted, or unavailable images gracefully.
+- Do not display broken-image placeholders.
+- Do not introduce unnecessary empty cover regions into designs that previously had none.
+- Preserve the existing image when switching between card designs.
+
+Where appropriate, reuse a shared cover image rendering component with template-specific sizing and positioning parameters.
+
+### 2.10 Rendering consistency
+
+Ensure cover image support is correctly reflected in:
+
+- My Card.
+- Appearance live preview.
+- Profiles wallet representations, where appropriate.
+- Profile duplication.
+- Backup and restore.
+- Hosted Business Cards, where supported by the existing implementation.
+
+Do not introduce unsupported cover image functionality into Google Wallet passes.
+
+## 3. Task 2 — Correct Appearance Carousel Layout
+
+### 3.1 Identified problem
+
+Physical-device screenshots demonstrate inconsistent carousel sizing.
+
+Longer card designs occupy nearly the entire screen, while shorter designs such as Minimal leave excessive unused space underneath the card.
+
+The pagination dots and accent color selector are not visible in the initial viewport.
+
+The carousel navigation arrows also appear vertically disconnected from shorter business cards.
+
+Investigate the actual root cause before implementing corrections.
+
+Inspect:
+
+- HorizontalPager measurement constraints.
+- Parent Column and Box sizing.
+- Vertical scrolling behavior.
+- Page content height.
+- Weight and fillMaxHeight modifiers.
+- Intrinsic measurements.
+- Adjacent page sizing.
+- Fixed bottom action containers.
+- Scaffold content padding.
+- System navigation and status bar insets.
+
+Determine whether the carousel is inheriting the height of its tallest page or whether another layout constraint is causing the problem.
+
+### 3.2 Required layout hierarchy
+
+The Appearance screen should contain:
+
+1. Appearance header and Defaults action.
+2. Current card design name.
+3. Design counter.
+4. Interactive business card preview.
+5. Seven pagination dots.
+6. Accent color selector.
+7. Selected accent color name.
+8. Minimal visible-field controls when applicable.
+9. Cancel and Save Appearance actions.
+
+Do not reintroduce a separate Card Style selection section.
+
+### 3.3 Bounded preview region
+
+Create a responsive, bounded preview region that prevents long business cards from pushing customization controls off-screen.
+
+Requirements:
+
+- Allocate available vertical space dynamically according to the device viewport.
+- Allow long business card previews to scroll vertically within the available preview region.
+- Preserve horizontal swiping between designs.
+- Prevent horizontal and vertical gestures from conflicting.
+- Avoid measuring every design according to the tallest business card.
+- Avoid excessive empty space underneath shorter designs where practical.
+- Keep the preview visually centered or appropriately aligned.
+- Do not shrink full business cards into unreadably small thumbnails.
+- Do not permanently truncate profile information.
+- Allow users to inspect all available business card content.
+
+The preview should remain the dominant visual element without making the customization controls inaccessible.
+
+### 3.4 Navigation arrows
+
+Review the existing previous and next carousel arrows.
+
+If retained:
+
+- Position them relative to the visible preview region.
+- Maintain consistent vertical alignment.
+- Avoid covering important profile information.
+- Hide unavailable directional actions at the first and last designs.
+- Maintain accessible touch targets.
+
+The arrows are secondary navigation aids. Horizontal swiping and pagination dots remain the primary design selection methods.
+
+### 3.5 Header and system insets
+
+The physical-device screenshots show a substantial amount of unused space above the Appearance title.
+
+Inspect whether the application is applying system bar padding or Scaffold insets more than once.
+
+Correct unnecessary top spacing if confirmed.
+
+Requirements:
+
+- Respect Android status bars and display cutouts.
+- Avoid duplicated system inset padding.
+- Use a consistent Material Design top application bar.
+- Preserve Back navigation and Defaults.
+- Maximize usable screen space.
+- Do not introduce content underneath system controls.
+
+Do not apply unrelated application-wide layout changes without documenting their necessity.
+
+## 4. Task 3 — Restore Pagination Dot Accessibility
+
+The seven pagination dots are an approved component of the Appearance redesign.
+
+They must remain readily accessible regardless of the selected card's height.
+
+Requirements:
+
+- Display exactly seven pagination dots.
+- Position them directly beneath the bounded preview region.
+- Clearly distinguish the selected design.
+- Use the current accent color for the selected indicator where appropriate.
+- Support tapping each dot to select its corresponding design.
+- Synchronize the selected dot with horizontal swipe gestures.
+- Synchronize the design name and design counter.
+- Preserve smooth page-snapping animations.
+- Provide accessible descriptions and adequate touch targets.
+- Ensure the indicators remain visible above the accent selector and bottom action area.
+
+Do not place pagination dots inside vertically scrolling card content.
+
+## 5. Task 4 — Restore Accent Color Selector Accessibility
+
+All twelve previously approved accent presets must remain available.
+
+| Accent | Reference HEX |
+|---|---|
+| Sapphire | #79ADFF |
+| Jade | #62D5A4 |
+| Amethyst | #B69AF9 |
+| Champagne | #D6B879 |
+| Titanium | #A5B1C2 |
+| Graphite | #64748B |
+| Ruby | #E46B78 |
+| Copper | #CE9067 |
+| Rose | #E9A0BD |
+| Ocean | #42C5DC |
+| Emerald | #299E70 |
+| Indigo | #747CE8 |
+
+Preserve the existing implemented color tokens and identifiers.
+
+### 5.1 Selector requirements
+
+- Display all twelve colors in one horizontally scrollable row.
+- Use circular color swatches.
+- Display approximately five to seven swatches at a time where screen width permits.
+- Display a selection ring and checkmark.
+- Display the selected color name.
+- Automatically scroll the saved accent into view when opening Appearance.
+- Immediately update the live card preview when a color is selected.
+- Preserve the selected design when changing colors.
+- Preserve the selected color when changing designs.
+- Support accessible color descriptions and touch targets.
+
+### 5.2 Persistent accessibility
+
+The accent color selector must not be positioned below an unbounded business card carousel.
+
+On standard smartphone screen sizes, the pagination dots, accent color selector, and Save Appearance controls should remain accessible without scrolling through the entire business card.
+
+On smaller screens or with large accessibility font settings, provide an appropriate responsive scrolling fallback rather than clipping or hiding controls.
+
+### 5.3 Save, Cancel, and Defaults
+
+Preserve existing behavior:
+
+- Save Appearance applies changes only to the intended profile.
+- Cancel discards unsaved changes.
+- Defaults resets only the current profile's design and accent.
+- Global Application Theme remains exclusively in Settings.
+- Changing appearance does not modify other profiles.
+- Changing appearance does not modify Primary or Active profile designations.
+
+Ensure the bottom action area does not cover the preview or customization controls.
+
+## 6. Task 5 — Android Home Screen Widget Performance Optimization
+
+### 6.1 Confirmed physical-device behavior
+
+The existing Cardora 3 × 1 home screen widget now successfully installs and renders on a physical Android device.
+
+However, when the widget is initially added to the home screen, there is a noticeable delay before it displays the primary profile information.
+
+The application owner expects the primary profile to appear effectively immediately.
+
+This is a performance optimization task, not a widget redesign.
+
+Preserve the existing widget technology, visual design, and functionality.
+
+### 6.2 Root cause investigation
+
+Inspect the existing implementation, including:
+
+- CardoraWidgetProvider.kt.
+- AppWidgetProvider lifecycle callbacks.
+- onEnabled and onUpdate behavior.
+- Room database initialization.
+- Repository initialization.
+- DataStore initialization.
+- Primary profile resolution.
+- Coroutine scheduling.
+- WorkManager scheduling, if used.
+- Broadcast receiver execution.
+- Profile photograph decoding.
+- Image resizing.
+- RemoteViews construction.
+- AppWidgetManager update operations.
+- Duplicate or unnecessary widget refresh requests.
+- Cold-process initialization.
+- Application startup dependencies.
+
+Determine whether the initial delay is caused by database initialization, image processing, deferred scheduling, launcher behavior, or another bottleneck.
+
+Do not assume the cause without inspecting the implementation.
+
+Where possible, collect timing measurements for individual initialization stages.
+
+### 6.3 Lightweight persistent widget snapshot
+
+If the existing initialization pipeline is responsible for the delay, implement a lightweight persistent snapshot of the primary profile.
+
+The snapshot should contain only the information required to render the widget:
+
+- Primary profile identifier.
+- Full name.
+- Professional title.
+- Organization.
+- Profile initials.
+- Reference to a widget-sized cached photograph.
+- Accent preset or required rendering tokens.
+- Relevant application theme preference.
+- Snapshot version or freshness information, where appropriate.
+
+Do not store unnecessary contact information, QR payloads, credentials, or private integration data in the widget snapshot.
+
+Use application-private persistent storage.
+
+Room must remain the authoritative source of profile information.
+
+The widget snapshot is a derived rendering cache, not a replacement profile database.
+
+### 6.4 Immediate initial rendering
+
+When the widget is added to the home screen:
+
+1. Read the existing persistent widget snapshot.
+2. Resolve the primary profile information from that snapshot.
+3. Construct the required RemoteViews.
+4. Submit the widget update immediately.
+5. Perform any necessary reconciliation or refresh asynchronously.
+
+Avoid waiting for the complete application repository or Room database initialization before displaying an available valid snapshot.
+
+Avoid requiring the user to open Cardora before the widget displays their existing primary profile.
+
+Do not introduce artificial delays.
+
+Do not perform network requests during initial widget rendering.
+
+Do not rely exclusively on deferred background jobs for the first visible widget update.
+
+Keep receiver execution bounded and compliant with Android background execution requirements.
+
+### 6.5 Widget photograph optimization
+
+Do not decode the full-resolution profile photograph every time the widget is initialized or refreshed.
+
+Instead:
+
+- Generate an appropriately sized widget thumbnail when the primary profile photograph changes.
+- Preserve the image's aspect ratio and orientation.
+- Cache the thumbnail in application-managed storage.
+- Reuse the thumbnail during widget rendering.
+- Keep bitmap memory consumption low.
+- Avoid unnecessary repeated bitmap transformations.
+- Prevent oversized RemoteViews bitmap payloads.
+- Fall back to profile initials when a photograph is unavailable.
+
+Ensure thumbnail cleanup does not delete the original saved profile photograph or images shared by duplicated profiles.
+
+### 6.6 Snapshot synchronization
+
+Keep the persistent widget snapshot synchronized when:
+
+- A primary profile is created.
+- The primary profile designation changes.
+- Primary profile information changes.
+- The primary profile photograph changes.
+- Primary profile appearance changes.
+- Relevant application theme settings change.
+- A backup is restored.
+- The primary profile is deleted.
+- All local data is deleted.
+
+Requirements:
+
+- Update the snapshot only after the relevant authoritative data changes are successfully committed.
+- Use atomic or otherwise reliable snapshot replacement.
+- Prevent partially written or corrupted snapshots.
+- Prevent stale profile information from appearing after deletion.
+- Prevent an older asynchronous refresh from overwriting a newer snapshot.
+- Refresh all installed Cardora widget instances.
+- Avoid unnecessary refreshes when unrelated profiles are modified.
+
+Temporary Active profile changes must not change the widget's assigned profile.
+
+### 6.7 Missing or invalid snapshot handling
+
+Support existing installations that do not yet have a widget snapshot.
+
+If the snapshot is missing, invalid, outdated, or incompatible:
+
+- Resolve the current primary profile from the authoritative repository.
+- Generate a valid replacement snapshot.
+- Render the widget as quickly as possible.
+- Display a functional temporary state if necessary.
+- Do not display another profile's information.
+- Do not permanently display a loading indicator.
+
+If no profile exists, display the existing functional empty state.
+
+The widget must remain usable following an application upgrade.
+
+### 6.8 Preserve widget functionality
+
+Preserve:
+
+- Existing 3 × 1 widget design.
+- Primary profile photograph or initials.
+- Full name.
+- Professional title.
+- Organization.
+- Accent color.
+- QR sharing action.
+- Profile-area tap action.
+- Existing RemoteViews implementation.
+- Representative widget picker preview.
+- Multiple widget instances.
+- Existing supported resizing behavior.
+- Light and dark theme support.
+- Offline functionality.
+
+Tapping the profile area must continue opening the primary business card.
+
+Tapping the QR action must continue opening the primary profile's QR sharing screen.
+
+Neither action may overwrite the saved Primary profile designation.
+
+### 6.9 Performance targets
+
+Use the following as optimization targets, not guaranteed Android launcher timings:
+
+| Operation | Target |
+|---|---|
+| Initial widget rendering with valid cached profile | Under 500 ms where practical |
+| Initial primary profile resolution | Immediate local cache access |
+| Widget photograph preparation during placement | No full-resolution decoding |
+| Refresh after primary profile changes | Under 1 second where practical |
+| Network dependency | None |
+| Application launch dependency | None when valid saved data exists |
+| Unnecessary periodic polling | None |
+
+Prioritize perceived responsiveness, data correctness, battery efficiency, and reliable Android lifecycle behavior.
+
+Do not sacrifice data consistency merely to achieve a timing target.
+
+### 6.10 Performance measurement
+
+Where the environment supports it, measure:
+
+- Widget provider callback start time.
+- Snapshot loading duration.
+- Primary profile resolution duration.
+- Photograph loading duration.
+- RemoteViews construction duration.
+- Time until AppWidgetManager update submission.
+- Actual launcher rendering time, where observable.
+
+Compare before-and-after measurements.
+
+Distinguish between application-side update submission and the launcher actually displaying the widget.
+
+If physical-device or emulator performance measurements are unavailable, explicitly report them as NOT TESTED.
+
+Passing Robolectric tests alone does not demonstrate real-world widget rendering speed.
+
+## 7. Scope Protection
+
+Do not rebuild Cardora.
+
+Preserve:
+
+- Existing application architecture.
+- Existing package name and application identity.
+- All saved profiles.
+- All seven business card designs.
+- All twelve accent colors.
+- Existing profile photograph selection.
+- Existing cover image selection.
+- Confirmed Google Drive image selection.
+- Existing camera capture implementation.
+- Image cropping and persistence.
+- Appearance carousel.
+- Application Theme exclusively in Settings.
+- Primary profile persistence.
+- Session-specific Active profile behavior.
+- Temporary Profiles wallet selection.
+- Independent sharing profile selection.
+- Google Wallet-inspired Profiles stack.
+- Existing collapsed and expanded gestures.
+- Existing card management actions.
+- QR generation.
+- Full Contact and Custom Share.
+- VCF export.
+- Backup and restore.
+- Hosted Business Card implementation.
+- Google Wallet integration architecture.
+- Existing four-tab navigation.
+- Existing Cardora branding.
+
+Do not introduce:
+
+- My Contacts.
+- Contact importing.
+- QR scanning.
+- CRM functionality.
+- Additional navigation tabs.
+- Unnecessary dependencies.
+- Unnecessary Android permissions.
+- Separate cloud authentication requirements.
+- New business card designs.
+- Unrelated architectural changes.
+
+Do not consolidate My Card and Profiles during this development update. That will be addressed as a separate milestone.
+
+Do not attempt to fabricate or bypass Google Wallet issuer configuration.
+
+Live Google Wallet issuance and Hosted Business Card deployment remain separate external integration milestones.
+
+## 8. Implementation Order
+
+Complete the work incrementally in the following order:
+
+1. Create and document a recovery point.
+2. Inspect the existing rendering and widget implementations.
+3. Implement cover image support for the five affected designs.
+4. Correct Appearance carousel measurement and scrolling.
+5. Restore pagination dot accessibility.
+6. Restore accent color selector accessibility.
+7. Investigate widget initialization performance.
+8. Implement the smallest reliable widget performance optimization.
+9. Add or update regression tests.
+10. Compile and verify the application.
+11. Produce the implementation report.
+
+Avoid making unrelated changes between tasks.
+
+## 9. Verification and Acceptance Criteria
+
+### 9.1 Business card rendering
+
+Verify:
+
+- Classic displays the saved cover image.
+- Minimal displays the saved cover image.
+- Professional displays the saved cover image.
+- Modern displays the saved cover image.
+- Executive displays the saved cover image.
+- Editorial displays the saved cover image.
+- Horizon displays the saved cover image.
+- All seven designs remain visually distinct.
+- Profile photographs remain functional.
+- Cover image proportions and saved crops are preserved.
+- Corporate logos remain appropriately visible.
+- Missing cover images are handled gracefully.
+- Switching designs does not remove saved images.
+- All 84 design-color combinations remain supported.
+- Light and dark themes remain readable.
+
+### 9.2 Appearance screen
+
+Verify:
+
+- All seven designs remain selectable.
+- Horizontal swipe navigation works.
+- Vertical preview scrolling works where required.
+- Pagination dots remain accessible.
+- Pagination dot selection works.
+- All twelve accent colors remain accessible.
+- Accent selection updates the preview immediately.
+- Shorter designs do not create unnecessary layout gaps.
+- Longer designs do not obscure customization controls.
+- Bottom actions do not cover content.
+- Defaults works correctly.
+- Cancel discards unsaved changes.
+- Save Appearance persists the intended profile settings.
+- Global Application Theme remains independent.
+- Narrow screens and larger accessibility fonts remain usable.
+
+### 9.3 Widget performance and functionality
+
+Verify:
+
+- The widget can be added to the home screen.
+- A valid cached primary profile renders without waiting for full repository initialization.
+- Primary profile information appears promptly.
+- Cached profile photographs render correctly.
+- The widget works without internet access.
+- The widget works when the Cardora application process is not already running.
+- Multiple widget instances remain functional.
+- Changing the primary profile refreshes the widget.
+- Editing primary profile information refreshes the widget.
+- Changing the primary photograph refreshes the widget.
+- Changing primary appearance refreshes the widget.
+- Restoring a backup refreshes the widget.
+- Deleting a profile does not leave stale information.
+- Deleting all local data clears cached widget information.
+- Temporary Active profile changes do not affect the widget.
+- Profile and QR shortcuts remain functional.
+- Missing or invalid snapshots recover correctly.
+- Existing installations remain compatible.
+- Widget state survives application and device restarts.
+
+### 9.4 Regression testing
+
+Verify that previously working functionality remains intact, including:
+
+- Profile creation and editing.
+- Local image selection.
+- Google Drive image selection.
+- Profile duplication and deletion.
+- Profiles wallet gestures.
+- QR sharing.
+- VCF export.
+- Backup and restore.
+- Settings.
+- Google Wallet preview.
+- Hosted Business Card controls.
+- Existing navigation.
+
+## 10. Implementation Report
+
+After completing the update, provide a detailed report containing:
+
+### A. Recovery point
+
+- Recovery point identifier or location.
+- Recovery method.
+- Confirmation that existing user data was protected.
+
+### B. Root cause analysis
+
+- Cause of missing cover images.
+- Cause of Appearance layout defects.
+- Cause of inaccessible pagination and accent controls.
+- Confirmed or suspected cause of widget initialization delay.
+- Supporting evidence for each diagnosis.
+
+### C. Implementation details
+
+- Changes made for each task.
+- Files modified.
+- Files created.
+- Dependencies added or changed.
+- Permissions added or changed.
+- Storage or schema changes, if any.
+- Technical decisions and deviations.
+
+### D. Verification results
+
+Classify every verification result as:
+
+- PASS.
+- FAIL.
+- NOT TESTED.
+- BLOCKED.
+
+Distinguish:
+
+- Compilation verification.
+- JVM unit testing.
+- Robolectric testing.
+- Emulator testing.
+- Physical-device testing.
+- External integration testing.
+
+Do not claim successful verification unless the relevant operation was actually performed.
+
+### E. Widget performance report
+
+Include:
+
+- Identified bottleneck.
+- Previous initialization architecture.
+- Optimized initialization architecture.
+- Before-and-after timing measurements, where available.
+- Cache synchronization strategy.
+- Thumbnail optimization strategy.
+- Missing-cache recovery behavior.
+- Remaining launcher-dependent limitations.
+- Required physical-device performance tests.
+
+### F. Outstanding issues
+
+Identify:
+
+- Remaining defects.
+- Known limitations.
+- Unverified functionality.
+- External configuration requirements.
+- Required application owner actions.
+
+## 11. Completion Standard
+
+The completed update should provide:
+
+- Consistent cover image support across all seven business card designs.
+- A responsive and accessible Appearance customization screen.
+- Readily accessible pagination dots and accent colors.
+- A substantially more responsive home screen widget.
+- Reliable primary profile synchronization.
+- No regression in previously confirmed working functionality.
+
+Prioritize reliability, responsiveness, maintainability, and visual consistency.
+
+Implement these corrections in the existing Cardora application without rebuilding or unnecessarily redesigning unrelated functionality.

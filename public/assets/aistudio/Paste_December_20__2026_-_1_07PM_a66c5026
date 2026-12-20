@@ -1,0 +1,1586 @@
+# Cardora — My Cards Consolidation and Appearance Refinement
+
+## 1. Development Objective
+
+Continue development of the existing Cardora native Android application by implementing two major improvements:
+
+1. Consolidate My Card and Profiles into a unified, premium wallet-style My Cards experience.
+2. Refine Appearance using compact, representative business card previews.
+
+This development update must follow the application owner's approved visual design and preserve all previously implemented functionality.
+
+This is a targeted UI/UX and navigation improvement, not an application rebuild.
+
+Google Wallet integration, external backend configuration, hosted business card deployment, and additional widget performance optimization are outside the scope of this development milestone.
+
+Create a recoverable development checkpoint before modifying the application.
+
+Inspect the existing source code, navigation architecture, profile state management, rendering components, and automated tests before implementation.
+
+---
+
+# 2. Approved Visual Design
+
+## 2.1 Authoritative visual reference
+
+The attached My Cards mockup is the application owner's approved visual design.
+
+Use this mockup as the authoritative visual reference for the consolidated My Cards screen.
+
+Previous mockups displaying a full-length business card directly in the foreground of the wallet stack are superseded.
+
+Do not generate an alternative visual design or reinterpret the approved layout unnecessarily.
+
+Reproduce the approved mockup as closely as practical using native Jetpack Compose components and the existing Cardora design system.
+
+## 2.2 Visual design characteristics
+
+The approved design includes:
+
+- Premium dark navy application background.
+- Existing Cardora logo and branding.
+- Top application bar with overflow menu.
+- My Cards heading.
+- Saved business card count.
+- Outlined New Card button.
+- Centered overlapping business card stack.
+- Compact landscape business card proportions.
+- Rounded card corners.
+- Profile-specific accent borders.
+- Cover image integrated into the card background.
+- Profile photograph.
+- Full name.
+- Professional title.
+- Department and organization.
+- Organization label in the upper-left card region.
+- Card-specific overflow menu in the upper-right region.
+- Primary badge.
+- Active badge.
+- Cardora branding within the card.
+- Pagination indicators.
+- Downward chevron.
+- Swipe down to view all cards instructional text.
+- Three-tab bottom navigation.
+
+Preserve the visual hierarchy, spacing, alignment, proportions, and premium wallet aesthetic shown in the approved mockup.
+
+## 2.3 Theme compatibility
+
+The approved mockup demonstrates the dark application theme.
+
+Adapt the same layout appropriately for the existing light application theme.
+
+Requirements:
+
+- Preserve consistent card proportions.
+- Maintain appropriate text contrast.
+- Preserve accent colors.
+- Maintain readable identity information.
+- Preserve recognizable Cardora branding.
+- Avoid excessive shadows, gradients, or decorative effects not present in the approved design.
+
+Global Application Theme must remain exclusively in Settings.
+
+---
+
+# 3. Phase A — My Cards and Profiles Consolidation
+
+## 3.1 Objective
+
+Merge the existing My Card and Profiles screens into one unified My Cards destination.
+
+The consolidated experience should function as a digital business card wallet.
+
+Users must be able to:
+
+- View their saved business cards.
+- Navigate between business cards.
+- Select their active business card.
+- Identify their Primary business card.
+- Open the complete business card.
+- Create additional business cards.
+- Edit and manage existing cards.
+- Customize individual card appearances.
+
+Users should no longer need to navigate between separate My Card and Profiles tabs.
+
+## 3.2 Bottom navigation
+
+Replace the existing four-tab navigation:
+
+- My Card
+- Profiles
+- Share
+- Settings
+
+With exactly three tabs:
+
+- My Cards
+- Share
+- Settings
+
+My Cards must become the default landing destination when Cardora is opened normally.
+
+Preserve the existing Share and Settings functionality.
+
+Update navigation routes and destination references safely.
+
+Preserve:
+
+- Android Back navigation.
+- Navigation state restoration.
+- Profile-specific navigation.
+- Existing widget shortcuts.
+- Supported external entry points.
+- Existing application lifecycle behavior.
+
+Do not leave duplicate or inaccessible navigation destinations.
+
+Do not introduce additional bottom navigation tabs.
+
+## 3.3 My Cards screen header
+
+Reproduce the approved header layout.
+
+Include:
+
+- Existing Cardora logo.
+- Cardora application name.
+- Top-level overflow menu.
+- My Cards heading.
+- Number of saved business cards.
+- Outlined New Card button with plus icon.
+
+The business card count must reflect the actual number of saved profiles.
+
+Use appropriate singular and plural labels.
+
+Examples:
+
+- 1 business card
+- 3 business cards
+
+Avoid duplicate headings and unnecessary vertical spacing.
+
+## 3.4 Compact wallet card architecture
+
+The My Cards landing screen must display compact, landscape-oriented wallet cards.
+
+These cards are representative identity cards, not complete contact information pages.
+
+Maintain consistent landscape proportions regardless of the amount of information stored within each profile.
+
+Use the approved mockup to determine appropriate card proportions and visual placement.
+
+Do not display a full-length business card directly within the wallet stack.
+
+Do not allow extensive contact information to increase the wallet card's height.
+
+Do not introduce independent vertical scrolling inside compact wallet cards.
+
+## 3.5 Wallet card content
+
+Each compact wallet card should display the following actual profile information where available:
+
+| Information | Display |
+|---|---|
+| Cover image | Yes |
+| Profile photograph | Yes |
+| Full name | Yes |
+| Professional title | Yes |
+| Organization | Yes |
+| Department | Yes |
+| Primary badge | When applicable |
+| Active badge | When applicable |
+| Card-specific overflow menu | Yes |
+| Cardora branding | Yes |
+| Full biography | No |
+| Phone numbers | No |
+| Email addresses | No |
+| Postal addresses | No |
+| Websites | No |
+| Social media links | No |
+| Custom fields | No |
+
+Do not populate missing information with fabricated values.
+
+Handle missing profile photographs using the existing initials or image fallback.
+
+Handle missing cover images using an appropriate accent-based background consistent with the existing design system.
+
+Handle long names, titles, and organization names gracefully without changing the wallet card's overall proportions.
+
+## 3.6 Cover image presentation
+
+Use the actual saved profile cover image.
+
+The approved mockup demonstrates a cover photograph integrated into the card background.
+
+Requirements:
+
+- Preserve image proportions.
+- Avoid image distortion.
+- Maintain readable identity text.
+- Use an appropriate gradient or contrast treatment when necessary.
+- Preserve the card's rounded boundaries.
+- Avoid unnecessary image processing during recomposition.
+- Support photographic cover images.
+- Support corporate logos and branding graphics.
+- Avoid excessively cropping important logo content.
+
+Corporate logos and photographic backgrounds may require different image fitting treatments.
+
+Do not replace actual saved cover images with stock imagery.
+
+## 3.7 Profile photograph
+
+Preserve the profile photograph treatment shown in the approved mockup.
+
+Requirements:
+
+- Appropriate rounded-square or existing approved photograph shape.
+- Profile-specific accent treatment.
+- Consistent photograph dimensions.
+- Correct image orientation.
+- No image distortion.
+- Initials fallback when no photograph exists.
+- Efficient image loading.
+
+Preserve the existing image selection and storage architecture.
+
+## 3.8 Collapsed wallet state
+
+The collapsed wallet state is the default My Cards presentation.
+
+Display:
+
+- The active profile in the foreground.
+- Additional saved cards behind the foreground card.
+- Subtle overlapping card edges.
+- Profile-specific accent colors on the visible background cards.
+- Pagination indicators.
+- Downward chevron.
+- Swipe down to view all cards instructional text.
+
+The foreground card must remain the dominant visual element.
+
+Additional cards must appear visually stacked rather than displayed as a generic list.
+
+Avoid excessive card rotation, decorative animations, or exaggerated shadows.
+
+## 3.9 Expanded wallet state
+
+When the user swipes downward on the wallet stack, expand the overlapping business cards.
+
+Requirements:
+
+- Maintain the wallet-style overlapping presentation.
+- Reveal enough information to identify each saved profile.
+- Preserve individual profile photographs and accent colors.
+- Preserve Primary and Active designations.
+- Allow users to select any available profile.
+- Support scrolling when numerous profiles exist.
+- Maintain smooth and responsive animations.
+
+Do not replace the expanded wallet with a conventional contact list.
+
+Do not render every complete business card simultaneously.
+
+## 3.10 Card selection
+
+When the user taps another card in the expanded wallet:
+
+1. Identify the selected profile using its stable identifier.
+2. Make that profile active for the current application session.
+3. Bring the selected card into the foreground.
+4. Collapse the wallet stack.
+5. Update the pagination indicators.
+6. Update the Active badge.
+
+Selecting another card must not change the saved Primary designation.
+
+Selecting another card must not change the default Share profile or home screen widget assignment.
+
+## 3.11 Wallet gestures and pagination
+
+Preserve the approved wallet interaction model.
+
+| Interaction | Expected behavior |
+|---|---|
+| Swipe down | Expand wallet stack |
+| Swipe up in expanded state | Collapse wallet stack |
+| Tap another expanded card | Activate selected profile and collapse stack |
+| Swipe left or right in collapsed state | Navigate between saved cards |
+| Tap pagination indicator | Select corresponding profile |
+| Tap foreground card | Open complete business card |
+| Tap card overflow | Open profile management menu |
+| Tap New Card | Create a business card |
+
+Horizontal navigation and pagination selection must update the session-specific Active profile consistently.
+
+Prevent gesture conflicts between:
+
+- Horizontal card navigation.
+- Vertical wallet expansion.
+- Vertical wallet collapse.
+- Card selection.
+- Overflow menu interaction.
+
+Provide accessible tap-based alternatives for essential gestures.
+
+The downward chevron should also support wallet expansion.
+
+## 3.12 Pagination indicators
+
+Retain the pagination indicators shown in the approved mockup.
+
+Requirements:
+
+- Reflect the number of saved business cards.
+- Clearly identify the foreground card.
+- Synchronize with horizontal card navigation.
+- Synchronize with expanded wallet selection.
+- Use the active profile's accent color where appropriate.
+- Support accessible selection.
+- Avoid excessive horizontal overflow when numerous cards exist.
+
+For large numbers of profiles, use an appropriate compact or scrollable indicator treatment without compromising the approved visual design.
+
+Do not display unnecessary pagination indicators when only one profile exists.
+
+## 3.13 Primary and Active badges
+
+Retain both badges shown in the approved mockup.
+
+Primary badge:
+
+- Identifies the persistent default business card.
+- Appears only on the designated Primary profile.
+- Uses the existing approved visual treatment.
+
+Active badge:
+
+- Identifies the currently active profile.
+- Reflects the current application session.
+- Updates immediately when another profile becomes active.
+
+When the same profile is both Primary and Active, display both badges.
+
+Do not remove either badge based on previous superseded design recommendations.
+
+## 3.14 Single-profile behavior
+
+When only one profile exists:
+
+- Display the compact landscape wallet card.
+- Preserve the Primary and Active badges.
+- Preserve the New Card action.
+- Preserve profile management.
+- Preserve access to the complete business card.
+- Hide unnecessary stacked background cards.
+- Hide unnecessary pagination indicators.
+- Hide wallet expansion instructions when expansion is not applicable.
+
+## 3.15 Empty-state behavior
+
+When no profiles exist:
+
+- Display a polished Cardora empty state.
+- Provide a prominent Create Your First Card action.
+- Preserve the three-tab navigation structure.
+- Avoid displaying fabricated business cards.
+- Avoid displaying invalid profile management actions.
+- Handle Share and widget entry points gracefully.
+
+## 3.16 Multiple-profile scalability
+
+Support:
+
+- One profile.
+- Two profiles.
+- Three profiles.
+- Numerous profiles.
+- Profiles with identical names.
+- Profiles without photographs.
+- Profiles without cover images.
+- Profiles with different accent colors.
+- Profiles containing extensive contact information.
+
+Use stable profile identifiers rather than names or visual positions.
+
+Avoid unnecessary full-resolution image loading and full-card rendering.
+
+---
+
+# 4. Complete Business Card Viewing Experience
+
+## 4.1 Objective
+
+The compact My Cards wallet must provide access to the complete business card.
+
+Tapping the foreground wallet card should open a dedicated full business card viewing destination.
+
+This destination replaces the need for a separate My Card navigation tab.
+
+## 4.2 Complete card rendering
+
+Display the selected profile using:
+
+- Its saved business card design.
+- Its saved accent color.
+- Its actual profile photograph.
+- Its actual cover image.
+- Its complete supported profile information.
+- Its saved field visibility preferences.
+- Existing functional contact actions.
+
+Preserve all seven existing business card designs.
+
+Do not apply the compact wallet card's field restrictions to the complete business card.
+
+## 4.3 Long business cards
+
+The complete business card must support natural vertical scrolling.
+
+Requirements:
+
+- Display all information supported by the selected design.
+- Allow users to reach the bottom of the business card.
+- Avoid permanent clipping.
+- Avoid excessive shrinking of typography.
+- Preserve image proportions.
+- Preserve supported contact actions.
+- Handle long biographies and extensive contact information.
+
+The complete business card may extend across multiple screen heights.
+
+This is acceptable because the complete card viewer is separate from the compact wallet.
+
+## 4.4 Navigation
+
+Provide a clear Back action.
+
+Returning from the complete business card must:
+
+- Restore the My Cards destination.
+- Preserve the active profile.
+- Preserve the foreground card.
+- Preserve the Primary designation.
+- Preserve appropriate wallet state.
+
+Do not introduce a separate My Card bottom navigation tab.
+
+---
+
+# 5. Profile State Management
+
+## 5.1 Primary profile
+
+The Primary profile remains the persistent default business card.
+
+The Primary designation must:
+
+- Persist across application restarts.
+- Determine the default Share profile.
+- Determine the home screen widget profile.
+- Determine the initial Active profile when starting a new normal application session.
+
+Only one profile may be designated Primary when profiles exist.
+
+Changing the Primary profile must remain an explicit user action.
+
+## 5.2 Active profile
+
+The Active profile determines which business card appears in the foreground of My Cards.
+
+Requirements:
+
+- Active selection remains session-specific.
+- Selecting another wallet card updates Active.
+- Active selection persists while navigating between application tabs during the current session.
+- Starting a new normal application session initializes Active from Primary.
+- Active selection must not overwrite Primary.
+
+Preserve existing supported external navigation behavior.
+
+## 5.3 Share profile
+
+The Share screen remains independent of the Active profile.
+
+Requirements:
+
+- Preserve the approved Primary-based default sharing behavior.
+- Allow users to select a different profile for sharing.
+- Do not change Active when another profile is selected in Share.
+- Do not change Primary when another profile is selected in Share.
+- Preserve Full Contact.
+- Preserve Custom Share.
+- Preserve QR generation.
+- Preserve VCF export.
+
+## 5.4 State relationship example
+
+Assume three saved business cards:
+
+- Professional Card — Primary.
+- Personal Card.
+- Consulting Card.
+
+When the user selects Personal Card in My Cards:
+
+- Personal Card becomes Active.
+- Professional Card remains Primary.
+- Share retains its independently managed profile selection.
+- The home screen widget continues displaying Professional Card.
+
+When Cardora starts a new normal application session:
+
+- Professional Card becomes the initial Active profile.
+
+Do not merge these independent state responsibilities.
+
+## 5.5 Profile deletion
+
+Preserve existing deletion confirmation and data protection behavior.
+
+If the Active profile is deleted:
+
+- Select a valid remaining profile.
+- Prefer the Primary profile where appropriate.
+- Update the wallet immediately.
+
+If the Primary profile is deleted:
+
+- Follow the existing approved Primary reassignment behavior.
+- Ensure valid remaining profile references.
+- Preserve appropriate Share behavior.
+- Refresh affected widgets using the existing mechanism.
+
+If no profiles remain:
+
+- Clear invalid state references.
+- Display the empty state.
+- Prevent stale profile information.
+
+---
+
+# 6. Profile Management
+
+## 6.1 Card-specific overflow menu
+
+Retain the card-specific overflow menu shown in the approved mockup.
+
+Preserve existing applicable profile management actions, including:
+
+- Edit Profile.
+- Appearance.
+- Share Card.
+- Set as Primary.
+- Duplicate Card.
+- Delete Card.
+- Existing Google Wallet entry, if currently available.
+
+Do not implement new Google Wallet functionality during this milestone.
+
+Preserve the existing Google Wallet implementation without attempting to configure external services.
+
+## 6.2 Remove redundant intermediate actions
+
+Remove redundant controls that are no longer necessary because of the consolidated wallet interactions.
+
+Examples:
+
+- Switch Card.
+- Separate Set Active action.
+- Redundant View Card button where tapping the foreground card provides the same functionality.
+
+Retain the Primary and Active badges.
+
+Retain complete business card viewing functionality.
+
+Do not remove an existing management capability merely because its previous navigation destination has been consolidated.
+
+## 6.3 New Card
+
+Preserve the New Card action shown in the approved mockup.
+
+Requirements:
+
+- Open the existing profile creation workflow.
+- Preserve existing field validation.
+- Preserve image selection.
+- Preserve cover image selection.
+- Preserve data persistence.
+- Prevent overwriting existing profiles.
+- Update the saved business card count.
+- Update wallet navigation and pagination.
+
+Do not silently change the Primary designation when creating additional profiles.
+
+## 6.4 Profile editing
+
+Preserve the existing profile editing experience.
+
+After saving profile changes:
+
+- Refresh the affected compact wallet card.
+- Refresh the complete business card.
+- Preserve the saved appearance.
+- Preserve Primary and Active designations.
+- Preserve unrelated profiles.
+
+---
+
+# 7. Phase B — Appearance Refinement
+
+## 7.1 Objective
+
+Replace the current full-length Appearance card preview with a compact, representative business card preview.
+
+Appearance is a design customization editor.
+
+It is not intended to display every piece of information stored within a profile.
+
+Users should be able to compare designs and accent colors without navigating through extensive contact information.
+
+## 7.2 Identified problem
+
+The latest Editorial Appearance screenshot demonstrates:
+
+- The saved cover image is displayed.
+- Pagination indicators are visible.
+- Accent color controls are visible.
+- The business card preview is vertically clipped.
+- Contact information extends beyond the visible preview.
+- The complete bottom card boundary is not visible.
+- Excessive unused vertical space exists below the accent color selector.
+
+The previous full-length preview architecture creates unnecessary layout complexity.
+
+Do not attempt to resolve this by forcing every complete business card into a fixed-height preview.
+
+Do not excessively shrink full-length business cards.
+
+Do not introduce independently scrolling full-length cards as the standard Appearance preview.
+
+## 7.3 Representative preview architecture
+
+Reuse the existing business card rendering architecture.
+
+Support three distinct presentation contexts:
+
+### Wallet representation
+
+Used in the consolidated My Cards wallet.
+
+Displays a compact landscape identity card following the approved My Cards mockup.
+
+### Representative Appearance preview
+
+Used in the Appearance editor.
+
+Displays a compact version of the selected business card design using representative profile information.
+
+### Complete business card
+
+Used in the dedicated full business card viewer and full-card Appearance preview.
+
+Displays all supported profile information and saved visibility preferences.
+
+These are presentation contexts, not separate profile data models.
+
+Suggested conceptual rendering modes:
+
+- WALLET
+- PREVIEW
+- FULL
+
+These names are recommendations only. Adapt the implementation to the existing source architecture.
+
+Do not create unnecessary duplicate rendering implementations.
+
+## 7.4 Representative Appearance information
+
+Use the following preview-only field selection rules:
+
+| Profile information | Appearance preview |
+|---|---|
+| Cover image | Display when available |
+| Profile photograph | Display when available |
+| Full name | Display |
+| Professional title | Display when available |
+| Organization | Display when available |
+| Department | Display where supported |
+| Professional biography | Maximum two lines |
+| Phone number | First eligible saved number |
+| Email address | First eligible saved email |
+| Website | First eligible saved website |
+| Additional phone numbers | Omit |
+| Additional email addresses | Omit |
+| Additional websites | Omit |
+| Full postal addresses | Omit |
+| Social media links | Omit |
+| Custom fields | Omit |
+| Other repetitive information | Omit |
+
+Only display information that actually exists in the profile.
+
+Do not fabricate contact information.
+
+Respect the selected design's existing supported fields and visibility preferences.
+
+Do not force all seven designs to display identical content.
+
+Handle unusually long names, titles, biographies, email addresses, and websites using appropriate preview-only wrapping or ellipsis.
+
+The objective is to demonstrate the visual design, not reproduce every saved contact field.
+
+## 7.5 Data integrity
+
+Representative preview restrictions must be presentation-only.
+
+They must never:
+
+- Delete profile information.
+- Modify saved contact information.
+- Change saved field visibility preferences.
+- Remove information from the complete business card.
+- Change QR payloads.
+- Change VCF exports.
+- Change backup contents.
+- Change hosted business card information.
+- Change Google Wallet data.
+- Modify another profile.
+
+The authoritative profile model must remain unchanged.
+
+Never save a truncated preview model over the complete profile.
+
+---
+
+# 8. Appearance Visual Layout
+
+## 8.1 Screen hierarchy
+
+The revised Appearance screen should contain:
+
+1. Appearance header.
+2. Back navigation.
+3. Defaults action.
+4. Selected design name.
+5. Design counter.
+6. Complete representative business card preview.
+7. Seven pagination indicators.
+8. Concise representative preview description.
+9. View full card action.
+10. Accent color selector.
+11. Selected accent color name.
+12. Minimal-specific customization controls, where applicable.
+13. Cancel and Save Appearance buttons.
+
+Do not reintroduce a separate Card Style gallery.
+
+Do not reintroduce the global Application Theme selector.
+
+## 8.2 Representative card sizing
+
+The representative card should use natural, content-driven sizing.
+
+Requirements:
+
+- Display the complete representative card boundary.
+- Preserve the top and bottom card edges.
+- Maintain readable typography.
+- Preserve appropriate image proportions.
+- Avoid permanent clipping.
+- Avoid excessive empty space.
+- Avoid unnecessary fixed-height constraints.
+- Avoid inheriting the height of the tallest carousel page unnecessarily.
+- Maintain visually balanced proportions across all seven designs.
+
+On normal smartphone screen sizes, the complete representative card and customization controls should be visible together wherever practical.
+
+On smaller devices or with large accessibility font settings, allow the overall Appearance content to scroll vertically.
+
+Do not hide customization controls or clip the representative card to force everything into a single viewport.
+
+## 8.3 Representative preview description
+
+Provide a concise explanation that the Appearance card contains selected profile information.
+
+Suggested wording:
+
+"Design preview · Selected profile information"
+
+Use a subtle visual treatment.
+
+Avoid lengthy explanatory text that consumes unnecessary screen space.
+
+## 8.4 View full card
+
+Provide a subtle View full card action beneath or near the representative preview.
+
+This allows users to inspect the complete business card before saving appearance changes.
+
+Requirements:
+
+- Open a dedicated full-card preview destination.
+- Display all supported profile information.
+- Apply the currently selected unsaved design.
+- Apply the currently selected unsaved accent color.
+- Apply unsaved supported appearance preferences.
+- Allow natural vertical scrolling.
+- Provide a clear Back or Close action.
+- Return to Appearance without losing draft selections.
+- Do not automatically save appearance changes.
+- Do not change Primary or Active.
+- Do not trigger sharing.
+- Do not trigger Google Wallet issuance.
+
+Reuse the complete business card renderer where practical.
+
+## 8.5 Bottom action area
+
+Preserve:
+
+- Cancel.
+- Save Appearance.
+
+Requirements:
+
+- Keep the actions accessible.
+- Respect Android navigation bar insets.
+- Prevent buttons from covering content.
+- Avoid excessive unused space above the action area.
+- Preserve existing Cardora button styling.
+- Use the selected accent color where appropriate.
+
+---
+
+# 9. Preserve All Seven Business Card Designs
+
+## 9.1 Design order
+
+Preserve the existing carousel order:
+
+1. Classic.
+2. Minimal.
+3. Professional.
+4. Modern.
+5. Executive.
+6. Editorial.
+7. Horizon.
+
+Do not introduce additional business card designs.
+
+Do not remove existing designs.
+
+## 9.2 Classic
+
+Preserve:
+
+- Existing full-width cover banner.
+- Overlapping circular profile photograph.
+- Centered identity information.
+- Existing typography.
+- Existing contact information styling.
+- Accent treatment.
+
+Use representative information in Appearance.
+
+## 9.3 Minimal
+
+Preserve:
+
+- Compact identity layout.
+- Minimal typography.
+- Existing accent treatment.
+- Minimal visible-field customization.
+- Compact cover image treatment.
+
+Do not add unnecessary decorative elements or contact fields.
+
+## 9.4 Professional
+
+Preserve:
+
+- Structured corporate layout.
+- Rectangular cover image region.
+- Existing profile photograph placement.
+- Organization and identity hierarchy.
+- Professional contact information styling.
+
+## 9.5 Modern
+
+Preserve:
+
+- Contemporary gradient treatment.
+- Existing profile photograph styling.
+- Organization indicator.
+- Supported Call, Email, and Map quick actions.
+- Existing cover image treatment.
+
+Do not force Modern to use the same contact row structure as other designs.
+
+## 9.6 Executive
+
+Preserve:
+
+- Elegant typography.
+- Centered identity treatment.
+- Refined profile photograph.
+- Decorative accent divider.
+- Existing cover image treatment.
+
+## 9.7 Editorial
+
+Preserve:
+
+- Recently corrected cover image region.
+- Vertical accent stripe.
+- Serif name typography.
+- Right-aligned profile photograph.
+- Existing identity hierarchy.
+- Editorial contact information styling.
+
+Correct the clipping demonstrated in the supplied screenshot by using representative preview information.
+
+## 9.8 Horizon
+
+Preserve:
+
+- Immersive cover image.
+- Existing gradient overlay.
+- Integrated profile photograph.
+- Existing identity placement.
+- Existing contact information styling.
+
+Ensure text remains readable against light and dark cover images.
+
+---
+
+# 10. Universal Cover Image Support
+
+## 10.1 Requirements
+
+Verify that all seven business card designs support the same saved profile cover image.
+
+Preserve the recently implemented cover image corrections.
+
+The profile must continue using one saved profile photograph and one saved cover image across all designs.
+
+Do not introduce separate image storage for individual templates.
+
+## 10.2 Rendering consistency
+
+Verify cover image support in:
+
+- Compact My Cards wallet representations.
+- Representative Appearance previews.
+- Complete business card viewer.
+- Full-card Appearance preview.
+
+Requirements:
+
+- Preserve saved image orientation.
+- Preserve saved cropping where applicable.
+- Avoid stretching.
+- Avoid unnecessary distortion.
+- Avoid excessively cropping corporate logos.
+- Preserve card corner boundaries.
+- Handle missing images gracefully.
+- Avoid broken-image placeholders.
+- Maintain readable identity text.
+
+## 10.3 Existing image selection
+
+The application owner has confirmed:
+
+- Profile photograph selection works.
+- Cover image selection works.
+- Google Drive image selection works.
+
+Preserve these implementations.
+
+Do not rewrite the existing image picker, image persistence, or Google Drive selection architecture unnecessarily.
+
+---
+
+# 11. Appearance Carousel and Accent Controls
+
+## 11.1 Horizontal carousel
+
+Preserve the existing horizontal design carousel.
+
+Requirements:
+
+- Smooth horizontal swiping.
+- Correct page snapping.
+- Synchronized design name.
+- Synchronized design counter.
+- Synchronized pagination indicators.
+- Preserve selected accent when changing designs.
+- Preserve profile images when changing designs.
+- Avoid unnecessary image reloads.
+- Avoid rendering multiple complete business cards simultaneously.
+
+Retain previous and next arrows where they remain useful and visually unobtrusive.
+
+## 11.2 Pagination indicators
+
+Display exactly seven design pagination indicators.
+
+Requirements:
+
+- Position directly beneath the representative card preview.
+- Clearly identify the selected design.
+- Synchronize with horizontal swiping.
+- Support tapping to select designs.
+- Use the selected accent color where appropriate.
+- Provide accessible descriptions and touch targets.
+
+Appearance pagination indicators represent business card designs.
+
+My Cards pagination indicators represent saved profiles.
+
+Do not combine these independent navigation states.
+
+## 11.3 Accent color selector
+
+Preserve all twelve approved accent presets:
+
+| Accent | Reference color |
+|---|---|
+| Sapphire | #79ADFF |
+| Jade | #62D5A4 |
+| Amethyst | #B69AF9 |
+| Champagne | #D6B879 |
+| Titanium | #A5B1C2 |
+| Graphite | #64748B |
+| Ruby | #E46B78 |
+| Copper | #CE9067 |
+| Rose | #E9A0BD |
+| Ocean | #42C5DC |
+| Emerald | #299E70 |
+| Indigo | #747CE8 |
+
+Preserve existing implemented color identifiers and rendering tokens.
+
+Requirements:
+
+- Horizontally scrollable circular swatches.
+- Selected swatch ring.
+- Selection checkmark.
+- Selected accent color name.
+- Immediate live preview updates.
+- Automatic visibility of the saved selected accent when opening Appearance.
+- Accessible color descriptions.
+- Appropriate contrast.
+- Preservation of the selected design when changing accents.
+
+Remove excessive vertical whitespace beneath the accent selector.
+
+## 11.4 Minimal-specific customization
+
+Preserve the existing Minimal visible-field customization functionality.
+
+Representative preview restrictions must remain separate from saved Minimal field visibility preferences.
+
+Changing the representative preview must not modify the user's saved field preferences.
+
+## 11.5 Save Appearance
+
+Save Appearance must:
+
+- Persist the selected design.
+- Persist the selected accent.
+- Persist supported appearance preferences.
+- Apply changes only to the intended profile.
+- Refresh the affected compact wallet card.
+- Refresh the complete business card.
+- Preserve other profiles.
+- Preserve Primary and Active designations.
+- Trigger existing widget refresh behavior where applicable.
+
+## 11.6 Cancel
+
+Cancel must:
+
+- Discard unsaved appearance changes.
+- Preserve the previously saved appearance.
+- Return to the previous destination.
+- Preserve profile information.
+- Preserve Primary and Active designations.
+
+## 11.7 Defaults
+
+Defaults must:
+
+- Reset only the current profile's draft appearance settings.
+- Use the existing approved appearance defaults.
+- Preserve other profiles.
+- Preserve profile photographs.
+- Preserve cover images.
+- Preserve contact information.
+- Preserve global Application Theme.
+- Preserve Primary and Active designations.
+
+Defaults must not permanently save changes until Save Appearance is selected.
+
+---
+
+# 12. Scope Protection
+
+## 12.1 Preserve existing functionality
+
+Do not unnecessarily modify:
+
+- Cardora application identity.
+- Package name.
+- Existing branding.
+- Existing database schema.
+- Existing saved profiles.
+- Existing profile data models.
+- Existing image storage.
+- Existing image selection.
+- Confirmed Google Drive image selection.
+- Existing camera capture.
+- Existing image cropping.
+- Existing seven business card designs.
+- Existing twelve accent colors.
+- Existing global Application Theme.
+- Existing QR generation.
+- Full Contact sharing.
+- Custom Share.
+- VCF export.
+- Backup and restore.
+- Existing Settings functionality.
+- Existing home screen widget functionality.
+- Existing Google Wallet implementation.
+- Existing hosted business card implementation.
+
+## 12.2 Explicitly excluded development work
+
+Do not implement or expand the following during this milestone:
+
+- Google Wallet live pass issuance.
+- Google Wallet issuer configuration.
+- Google Cloud configuration.
+- Wallet backend deployment.
+- Hosted business card deployment.
+- Additional widget performance optimization.
+- My Contacts.
+- QR scanning.
+- Contact importing.
+- CRM functionality.
+- New business card designs.
+- New accent presets.
+- Additional navigation tabs.
+- Unnecessary authentication requirements.
+- Unrelated paid infrastructure.
+
+Google Wallet will be addressed in a separate development milestone.
+
+## 12.3 Widget navigation compatibility
+
+Although widget performance optimization is outside this milestone, the navigation consolidation must not break the existing widget.
+
+Preserve:
+
+- Existing 3 × 1 widget.
+- Existing Primary profile assignment.
+- Existing widget appearance.
+- Existing widget cache and refresh behavior.
+- Existing QR shortcut.
+
+Update navigation references only where required by the removal of the separate My Card and Profiles destinations.
+
+The profile shortcut should continue providing access to the complete Primary business card.
+
+The QR shortcut should continue opening the appropriate Primary profile sharing experience.
+
+Do not rebuild the widget.
+
+---
+
+# 13. Accessibility and Performance
+
+Apply appropriate native Android and Jetpack Compose practices.
+
+Requirements:
+
+- Accessible touch targets.
+- Meaningful content descriptions.
+- Appropriate text contrast.
+- Light and dark theme compatibility.
+- Accessibility font scaling.
+- Responsive layouts.
+- Gesture alternatives.
+- Stable profile identifiers.
+- Efficient image loading.
+- Efficient rendering.
+- Avoid unnecessary recomposition.
+- Avoid unnecessary database queries.
+- Avoid unnecessary full-resolution image decoding.
+- Smooth wallet expansion and collapse.
+- Smooth Appearance carousel transitions.
+- Reliable lifecycle handling.
+
+Prioritize responsiveness and usability over unnecessary decorative animations.
+
+---
+
+# 14. Implementation Sequence
+
+Complete the work incrementally.
+
+## Phase A — Consolidated My Cards
+
+1. Create and document a recovery checkpoint.
+2. Inspect existing navigation and profile state management.
+3. Inspect the existing My Card and Profiles implementations.
+4. Implement the approved compact wallet card presentation.
+5. Implement the collapsed wallet state.
+6. Implement the expanded wallet state.
+7. Implement session-specific Active selection.
+8. Preserve Primary profile behavior.
+9. Implement wallet pagination.
+10. Preserve Primary and Active badges.
+11. Implement access to the complete business card.
+12. Preserve profile management actions.
+13. Replace four-tab navigation with three-tab navigation.
+14. Update affected widget navigation references.
+15. Compile and test.
+16. Create a phase recovery checkpoint.
+
+## Phase B — Appearance
+
+1. Inspect existing business card rendering components.
+2. Introduce representative preview rendering.
+3. Preserve complete business card rendering.
+4. Correct preview sizing and layout.
+5. Implement View full card.
+6. Preserve draft appearance state.
+7. Verify all seven designs.
+8. Verify cover image support.
+9. Verify design pagination.
+10. Verify all twelve accent colors.
+11. Verify Minimal customization.
+12. Verify Save, Cancel, and Defaults.
+13. Compile and test.
+14. Create a phase recovery checkpoint.
+
+## Phase C — Regression verification
+
+1. Execute automated tests.
+2. Execute emulator tests where available.
+3. Verify navigation and profile state behavior.
+4. Verify existing functionality.
+5. Prepare physical-device acceptance tests.
+6. Produce the final implementation report.
+
+Do not expand development into Google Wallet or other excluded features.
+
+---
+
+# 15. Acceptance Criteria
+
+## 15.1 Approved My Cards visual design
+
+Verify:
+
+- The consolidated My Cards screen closely matches the supplied approved mockup.
+- Existing Cardora branding is preserved.
+- The business card count is correct.
+- New Card is accessible.
+- Cards use compact landscape proportions.
+- Cards use actual profile information.
+- Cover images render appropriately.
+- Profile photographs render appropriately.
+- Additional cards appear as an overlapping stack.
+- Primary and Active badges are retained.
+- Card-specific overflow menus are functional.
+- Pagination indicators are synchronized.
+- The swipe-down chevron and instructional text are appropriately positioned.
+- Exactly three bottom navigation tabs exist.
+
+## 15.2 Wallet interactions
+
+Verify:
+
+- Swipe down expands the wallet.
+- Swipe up collapses the wallet.
+- Tapping another expanded card activates it.
+- Selecting a card brings it into the foreground.
+- Horizontal navigation works.
+- Pagination selection works.
+- Tapping the foreground card opens the complete business card.
+- Returning preserves the wallet state.
+- Long profile information does not change compact wallet card proportions.
+- Single-profile behavior works.
+- Empty-state behavior works.
+- Numerous profiles remain accessible.
+
+## 15.3 Profile state management
+
+Verify:
+
+- Primary persists across application restarts.
+- Active remains session-specific.
+- Primary and Active can refer to different profiles.
+- Selecting another wallet card does not change Primary.
+- Share remains independent.
+- Widget assignment continues following Primary.
+- Deleting Active resolves a valid remaining profile.
+- Deleting Primary preserves valid state.
+- Deleting all profiles clears invalid references.
+
+## 15.4 Complete business card
+
+Verify:
+
+- Tapping the foreground wallet card opens the correct profile.
+- The saved business card design is used.
+- The saved accent color is used.
+- Profile and cover images render.
+- All supported profile information remains available.
+- Long business cards scroll naturally.
+- The complete bottom card boundary can be reached.
+- Contact actions remain functional.
+- Returning preserves the active profile.
+
+## 15.5 Appearance
+
+Verify:
+
+- All seven designs remain selectable.
+- The representative preview uses actual profile information.
+- The complete representative card boundary is visible.
+- Long profiles do not create excessively long previews.
+- Repetitive contact information is omitted only from representative previews.
+- Missing fields are handled gracefully.
+- Long individual field values do not break the layout.
+- Pagination indicators remain accessible.
+- All twelve accent colors remain accessible.
+- Accent selection updates the preview immediately.
+- Design selection updates the preview immediately.
+- Minimal-specific controls remain functional.
+- Excessive vertical whitespace is corrected.
+- Save and Cancel remain accessible.
+- Smaller screens and accessibility font scaling remain usable.
+
+## 15.6 Full-card Appearance preview
+
+Verify:
+
+- View full card opens the correct profile.
+- Complete supported profile information is displayed.
+- Unsaved design changes are reflected.
+- Unsaved accent changes are reflected.
+- Long cards remain scrollable.
+- Returning preserves unsaved selections.
+- Opening the preview does not save changes.
+- Opening the preview does not change Primary or Active.
+
+## 15.7 Universal cover image support
+
+Verify all seven designs:
+
+- Classic.
+- Minimal.
+- Professional.
+- Modern.
+- Executive.
+- Editorial.
+- Horizon.
+
+Test:
+
+- Saved cover photographs.
+- Corporate logo cover images.
+- Missing cover images.
+- Saved profile photographs.
+- Missing profile photographs.
+- Light application theme.
+- Dark application theme.
+- Design switching.
+- Accent switching.
+
+Verify that all 84 design and accent combinations remain supported.
+
+Do not claim every combination was individually tested unless that testing occurred.
+
+## 15.8 Regression testing
+
+Verify existing functionality:
+
+- Profile creation.
+- Profile editing.
+- Profile duplication.
+- Profile deletion.
+- Local image selection.
+- Google Drive image selection.
+- Camera capture where testable.
+- Image cropping.
+- Image persistence.
+- QR sharing.
+- Full Contact.
+- Custom Share.
+- VCF export.
+- Backup creation.
+- Backup restoration.
+- Settings.
+- Application Theme.
+- Existing home screen widget.
+- Widget navigation shortcuts.
+- Existing Google Wallet controls.
+- Existing hosted business card controls.
+- Existing saved data compatibility.
+
+Do not claim live Google Wallet integration has been verified as part of this milestone.
+
+---
+
+# 16. Final Implementation Report
+
+Provide a detailed development report after implementation.
+
+## A. Recovery checkpoints
+
+Document:
+
+- Initial recovery checkpoint.
+- Phase-specific checkpoints.
+- Recovery instructions.
+- Data protection measures.
+
+## B. Approved visual design compliance
+
+Describe:
+
+- How the implemented My Cards screen follows the supplied mockup.
+- Compact wallet card proportions.
+- Cover image presentation.
+- Profile photograph presentation.
+- Primary and Active badges.
+- Wallet stacking.
+- Pagination indicators.
+- Navigation layout.
+- Any necessary deviations from the approved mockup.
+
+Include screenshots where the development environment supports them.
+
+## C. My Cards consolidation
+
+Document:
+
+- Navigation changes.
+- Removed destinations.
+- Consolidated wallet behavior.
+- Expanded and collapsed states.
+- Complete business card viewing.
+- Profile selection.
+- Profile management.
+- Primary and Active state handling.
+- Share independence.
+- Widget navigation compatibility.
+
+## D. Appearance refinement
+
+Document:
+
+- Original clipping root cause.
+- Representative preview architecture.
+- Preview field selection rules.
+- Complete business card rendering preservation.
+- Full-card preview behavior.
+- Draft appearance state handling.
+- Layout corrections.
+- Cover image verification.
+- Pagination verification.
+- Accent selector verification.
+- Minimal customization behavior.
+
+## E. Source code changes
+
+List:
+
+- Files created.
+- Files modified.
+- Files removed.
+- Navigation changes.
+- State management changes.
+- Rendering changes.
+- Dependency changes.
+- Permission changes.
+- Database or storage changes, if any.
+
+Explain any significant technical decisions.
+
+## F. Verification results
+
+Classify each verification result as:
+
+- PASS.
+- FAIL.
+- NOT TESTED.
+- BLOCKED.
+
+Distinguish between:
+
+- Compilation.
+- JVM unit tests.
+- Robolectric tests.
+- Emulator tests.
+- Physical-device tests.
+
+Report actual test counts and results.
+
+Do not fabricate successful tests, measurements, or physical-device verification.
+
+## G. Outstanding issues
+
+Identify:
+
+- Remaining defects.
+- Known limitations.
+- Unverified functionality.
+- Required physical-device tests.
+- Deviations from the approved requirements.
+- Recommended corrective actions.
+
+Google Wallet configuration must remain listed as a separate future development milestone.
+
+---
+
+# 17. Completion Standard
+
+The completed update should provide:
+
+- A unified My Cards digital wallet.
+- Close visual alignment with the approved My Cards mockup.
+- Compact landscape business cards.
+- Overlapping wallet card presentation.
+- Primary and Active badges.
+- Intuitive wallet navigation.
+- Three-tab bottom navigation.
+- Access to complete business cards.
+- Persistent Primary profile behavior.
+- Session-specific Active profile behavior.
+- Independent Share profile selection.
+- Compact representative Appearance previews.
+- Complete representative card visibility.
+- Full-card Appearance inspection before saving.
+- Universal cover image support.
+- Accessible pagination and accent controls.
+- Preservation of previously working functionality.
+
+The application should feel cohesive, premium, responsive, and intuitive.
+
+Do not rebuild Cardora.
+
+Do not expand the scope into Google Wallet configuration.
+
+Implement the approved My Cards consolidation and Appearance refinement using the supplied visual references.
+
+Prioritize visual consistency, functionality, data integrity, maintainability, accessibility, and honest verification.

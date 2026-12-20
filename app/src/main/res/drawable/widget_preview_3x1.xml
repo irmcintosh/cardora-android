@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="100dp"
+    android:viewportWidth="300"
+    android:viewportHeight="100">
+    <!-- Card background -->
+    <path
+        android:fillColor="#111C2E"
+        android:pathData="M22,6 L278,6 A16,16 0 0 1 294,22 L294,78 A16,16 0 0 1 278,94 L22,94 A16,16 0 0 1 6,78 L6,22 A16,16 0 0 1 22,6 Z" />
+    <!-- Card border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeWidth="1.5"
+        android:strokeColor="#2B3D57"
+        android:pathData="M22,6 L278,6 A16,16 0 0 1 294,22 L294,78 A16,16 0 0 1 278,94 L22,94 A16,16 0 0 1 6,78 L6,22 A16,16 0 0 1 22,6 Z" />
+    <!-- Left Sapphire accent bar -->
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M18,22 L22,22 L22,78 L18,78 Z" />
+    <!-- Avatar circle -->
+    <path
+        android:fillColor="#1B293D"
+        android:pathData="M56,28 A22,22 0 1 1 55.99,28 Z" />
+    <!-- Avatar ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeWidth="1.5"
+        android:strokeColor="#60A5FA"
+        android:pathData="M56,28 A22,22 0 1 1 55.99,28 Z" />
+    <!-- Representative text lines: Name, Title, Organization -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M90,30 L188,30 A4,4 0 0 1 188,38 L90,38 A4,4 0 0 1 90,30 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M90,46 L210,46 A3.5,3.5 0 0 1 210,53 L90,53 A3.5,3.5 0 0 1 90,46 Z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M90,60 L166,60 A3,3 0 0 1 166,66 L90,66 A3,3 0 0 1 90,60 Z" />
+    <!-- QR pill circle -->
+    <path
+        android:fillColor="#1B293D"
+        android:pathData="M258,30 A20,20 0 1 1 257.99,30 Z" />
+    <!-- QR icon blocks -->
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M249,41 h7 v7 h-7 Z M251,43 v3 h3 v-3 Z M260,41 h7 v7 h-7 Z M262,43 v3 h3 v-3 Z M249,52 h7 v7 h-7 Z M251,54 v3 h3 v-3 Z M260,52 h3 v3 h-3 Z M264,55 h3 v4 h-3 Z M260,57 h3 v2 h-3 Z" />
+</vector>

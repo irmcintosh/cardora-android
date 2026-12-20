@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Cardora</string>
+    <string name="app_tagline">Your identity. Wherever you go.</string>
+
+    <!-- Navigation -->
+    <string name="nav_my_cards">My Cards</string>
+    <string name="nav_share">Share</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Welcome -->
+    <string name="welcome_headline">Your identity.\nWherever you go.</string>
+    <string name="welcome_subtitle">Create, personalize, and share sleek digital business cards offline—with instant QR codes, vCard export, hosted web cards, and Google Wallet passes.</string>
+    <string name="welcome_create_first">Create Your First Card</string>
+    <string name="welcome_try_demo">Load Optional Demo Card (Sample Data)</string>
+    <string name="welcome_privacy_note">Stored privately on your device. No account required.</string>
+
+    <!-- Actions -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_appearance">Appearance</string>
+    <string name="action_share">Share</string>
+    <string name="action_wallet">Google Wallet</string>
+    <string name="action_restore_defaults">Restore Defaults</string>
+    <string name="action_back">Back</string>
+
+    <!-- Widget & Shortcuts -->
+    <string name="shortcut_show_qr_short">Show My QR Code</string>
+    <string name="shortcut_show_qr_long">Show My QR Code</string>
+    <string name="shortcut_show_qr_disabled">Create a Cardora profile first</string>
+    <string name="widget_description">Quick access to your primary Cardora digital business card and QR sharing</string>
+    <string name="widget_empty_title">Cardora</string>
+    <string name="widget_empty_subtitle">Tap to create your first card</string>
+</resources>

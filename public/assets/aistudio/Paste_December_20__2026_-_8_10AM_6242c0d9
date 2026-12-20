@@ -1,0 +1,1032 @@
+CARDORA — Digital Business Card & Wallet
+
+Application name: Cardora
+Tagline: Your identity. Wherever you go.
+Product category: Professional Digital Identity and Business Networking
+
+1. Project Objective
+
+Act as a senior full-stack software engineer, mobile application developer, UI/UX designer, software architect, and security specialist.
+
+Design and build a fully functional, premium digital business card application called Cardora.
+
+Cardora enables professionals, business owners, entrepreneurs, consultants, freelancers, and individuals to create, personalize, manage, and share multiple digital business cards.
+
+The application should replace traditional paper business cards with an elegant, convenient, environmentally friendly digital alternative.
+
+Users must be able to share their professional identity with anyone, regardless of whether the recipient has Cardora installed.
+
+A core differentiating feature is the ability to add individual digital business cards directly to Google Wallet.
+
+Do not create only a static design, landing page, or nonfunctional mockup. Build a working application with persistent data, functional navigation, profile editing, personalization, QR code generation, contact file export, hosted business cards, and Google Wallet integration.
+
+2. Core Product Principles
+
+- Premium visual presentation.
+- Mobile-first user experience.
+- Fast and intuitive navigation.
+- Minimal learning curve.
+- Privacy-first architecture.
+- Offline functionality wherever technically possible.
+- No mandatory subscription for core functionality.
+- No mandatory account for locally stored business cards.
+- Multiple independent professional identities.
+- Reliable cross-platform sharing.
+- Accessible and responsive interface.
+- No unnecessary AI-powered features.
+
+The application is a personal digital business card manager, not a contact management system or social network.
+
+3. Application Architecture
+
+Use modern, stable, maintainable technologies supported by the development environment.
+
+If building a web application, prioritize a responsive Progressive Web App with installability, offline capabilities, and mobile-friendly interactions.
+
+If native Android development is supported, use Kotlin, Jetpack Compose, and Material Design 3.
+
+Select an appropriate architecture and clearly document the chosen technology stack.
+
+Separate the following application components:
+
+- User interface.
+- Business card rendering.
+- Profile data management.
+- Local persistence.
+- Appearance management.
+- QR code generation.
+- vCard generation.
+- Sharing services.
+- Hosted profile services.
+- Google Wallet integration.
+- Backup and restore.
+- Validation and error handling.
+
+Use reusable components and avoid duplicating business logic.
+
+4. Visual Design and Branding
+
+Create a sophisticated visual identity that feels like a premium productivity application rather than a generic website.
+
+Brand identity
+
+Application name: Cardora.
+
+Tagline: Your identity. Wherever you go.
+
+Design an original, minimalist application logo representing professional identity, digital business cards, and connectivity.
+
+The logo should work as an application icon, favicon, splash screen graphic, and brand identifier.
+
+Design language
+
+- Premium dark navy and charcoal surfaces.
+- Clean light-mode alternative.
+- Refined typography.
+- Subtle shadows and elevation.
+- Rounded corners.
+- Carefully balanced spacing.
+- Consistent iconography.
+- High-quality profile imagery.
+- Restrained use of gradients.
+- Smooth and purposeful animations.
+- Clear visual hierarchy.
+
+Avoid excessive gradients, oversized headings, excessive whitespace, unnecessary decorative elements, and generic dashboard styling.
+
+Suggested color palette
+
+- Dark background: #0B1220
+- Primary surface: #111C2E
+- Elevated surface: #1B293D
+- Primary text: #F1F5F9
+- Secondary text: #94A3B8
+- Sapphire accent: #60A5FA
+- Jade accent: #34D399
+- Amethyst accent: #A78BFA
+
+Support light mode, dark mode, and system appearance.
+
+These are proposed starting colors. Adjust them where necessary to achieve accessibility and visual consistency.
+
+5. Main Application Navigation
+
+Create a persistent mobile bottom navigation bar containing four primary destinations:
+
+1. My Card
+2. Share
+3. Profiles
+4. Settings
+
+Use recognizable icons with readable labels.
+
+On larger screens, adapt navigation appropriately without compromising the mobile-first experience.
+
+My Card
+
+Displays the currently active digital business card.
+
+Share
+
+Provides quick access to the user's primary business card and sharing options.
+
+Profiles
+
+Allows users to create, edit, organize, personalize, and manage multiple business card profiles.
+
+Settings
+
+Provides application preferences, backup and restore, help, and application information.
+
+6. First-Time User Experience
+
+When the application is launched for the first time, display a polished welcome screen.
+
+Explain that Cardora allows users to create and share professional digital identities.
+
+Provide a prominent Create Your First Card button.
+
+Guide users through creating their initial business card.
+
+Do not require users to create an account before using local card creation and sharing features.
+
+Do not automatically populate the user's profile with fictional personal information.
+
+An optional demonstration profile may be provided separately and must be clearly identified as sample data.
+
+Once the first profile is successfully created, automatically designate it as the primary and active profile.
+
+7. Multiple Business Card Profiles
+
+Users must be able to create and maintain multiple independent business cards.
+
+Example use cases:
+
+- Corporate professional card.
+- Personal networking card.
+- Freelance consulting card.
+- Small business card.
+- Conference or event card.
+- Academic or research card.
+- Executive profile.
+
+Each profile must maintain its own:
+
+- Unique identifier.
+- Internal profile name.
+- Personal information.
+- Professional information.
+- Contact information.
+- Profile photograph.
+- Cover image.
+- Professional and social links.
+- Card appearance.
+- Sharing preferences.
+- Hosted profile configuration.
+- Google Wallet pass association.
+
+Users must be able to create, edit, duplicate, and delete profiles.
+
+Require confirmation before deleting a profile.
+
+Primary profile
+
+The primary profile represents the business card the user expects to share most frequently.
+
+The primary profile must determine which business card is displayed by default in the Share tab.
+
+Only one profile may be designated as primary at a time.
+
+The primary designation persists across application restarts.
+
+Active profile
+
+The active profile determines which business card is currently displayed in the My Card tab.
+
+Users may temporarily switch the active profile during their current application session.
+
+Changing the active profile must not change the primary profile.
+
+Changing the primary profile must not unexpectedly replace the active profile during the current session.
+
+When a new application session begins, initialize the active profile from the primary profile.
+
+Keep these two concepts independent.
+
+8. Business Card Profile Editor
+
+Create a well-organized profile editor using logical information sections.
+
+Personal information
+
+Support:
+
+- Profile label.
+- First name.
+- Middle name.
+- Last name.
+- Name prefix.
+- Name suffix.
+- Automatically generated full name.
+- Profile photograph.
+- Cover image.
+
+Display a live full-name preview.
+
+Support international names, Unicode characters, accented characters, and non-Latin writing systems.
+
+Professional information
+
+Support:
+
+- Professional title.
+- Organization or company.
+- Department.
+- Biography or professional introduction.
+
+Contact information
+
+Support multiple phone numbers and email addresses.
+
+Provide appropriate contact labels, including:
+
+- Mobile.
+- Work.
+- Home.
+- Personal.
+- Other.
+- Custom.
+
+Provide an international country calling-code selector.
+
+Allow users to enter and display international telephone numbers correctly.
+
+Validate email addresses and phone numbers without unnecessarily rejecting legitimate international formats.
+
+Address and location
+
+Support:
+
+- Street address.
+- City.
+- State or province.
+- Postal code.
+- Country.
+- General professional location.
+
+Allow users to omit precise address information.
+
+Websites
+
+Support multiple website entries.
+
+Each website should contain a label and URL.
+
+Examples include:
+
+- Company website.
+- Personal website.
+- Portfolio.
+- Professional blog.
+- Online résumé.
+- Booking page.
+
+Professional and social profiles
+
+Support recognizable platforms, including:
+
+- LinkedIn.
+- GitHub.
+- Facebook.
+- Instagram.
+- X.
+- YouTube.
+- TikTok.
+- Threads.
+- Bluesky.
+- Mastodon.
+- Other or custom platform.
+
+Allow multiple entries for the same platform.
+
+Preserve the user's preferred ordering.
+
+Use recognizable icons where permitted and accessible text labels.
+
+Custom fields
+
+Allow users to add additional information using custom labels and values.
+
+Examples:
+
+- Professional certifications.
+- License numbers.
+- Office hours.
+- Professional memberships.
+- Additional contact methods.
+- Booking information.
+
+Custom fields must be editable and removable.
+
+Do not impose unnecessarily restrictive field lengths.
+
+Editing behavior
+
+Provide explicit Save and Cancel actions.
+
+Warn users before discarding unsaved changes.
+
+Do not allow unsaved changes to affect the displayed business card, QR code, exported contact file, hosted profile, or Wallet pass.
+
+9. Profile Photography and Cover Images
+
+Allow users to select a profile photograph and a cover image.
+
+Provide image cropping and repositioning where supported.
+
+Preserve image aspect ratios.
+
+Optimize image sizes without unnecessarily degrading quality.
+
+Allow users to replace or remove images.
+
+When a profile photograph is unavailable, display an initials-based avatar.
+
+When a cover image is unavailable, display an elegant accent-based background.
+
+Do not stretch, distort, or incorrectly crop images.
+
+10. My Card Screen
+
+The My Card screen is the primary visual showcase of the application.
+
+Display the currently active profile using the selected business card style.
+
+Depending on the saved information and appearance configuration, display:
+
+- Cover image.
+- Profile photograph.
+- Full name.
+- Professional title.
+- Organization.
+- Biography.
+- Telephone numbers.
+- Email addresses.
+- Location.
+- Websites.
+- Professional and social links.
+- Custom information.
+
+Hide empty sections automatically.
+
+Make contact information interactive.
+
+Users should be able to:
+
+- Initiate a telephone call.
+- Open an email application.
+- Open a website.
+- Open a supported social profile.
+- Open a location in a mapping application.
+- Copy individual contact values.
+- Edit the business card.
+- Customize its appearance.
+- Open sharing options.
+- Add the business card to Google Wallet.
+
+Use a clean, uncluttered presentation.
+
+Do not display empty placeholders for optional information.
+
+11. Business Card Personalization
+
+Provide seven genuinely distinct business card designs.
+
+Classic
+
+A balanced, traditional professional business card with a cover image, profile photograph, identity information, and organized contact sections.
+
+Minimal
+
+A highly simplified business card focused on essential identity information.
+
+The full name is mandatory.
+
+Allow the user to select up to four additional information sections.
+
+Display a selection counter.
+
+Hidden information must remain stored and must not be deleted.
+
+Professional
+
+A structured corporate layout with organized contact panels, clear typography, and restrained accent treatments.
+
+Modern
+
+A contemporary layout featuring expressive visual hierarchy, refined accent elements, and interactive contact-action tiles.
+
+Executive
+
+An elegant, sophisticated layout emphasizing premium typography, subtle details, and understated visual presentation.
+
+Editorial
+
+A magazine-inspired composition with strong typography, asymmetric balance, and carefully structured information.
+
+Horizon
+
+An immersive cover-image-oriented design featuring layered content and a distinctive professional identity presentation.
+
+All designs except Minimal should retain the same eligible profile information and functionality.
+
+Changing a design must not delete or modify stored profile information.
+
+12. Appearance Editor
+
+Create a dedicated appearance editor containing:
+
+- Application theme selection.
+- Accent color selection.
+- Visual gallery of all seven business card styles.
+- Larger live business card preview.
+- Minimal-style information selection when applicable.
+
+Provide three primary accent presets:
+
+- Sapphire.
+- Jade.
+- Amethyst.
+
+Theme, accent, and business card style must be independently configurable.
+
+The live preview must use the actual business card rendering components.
+
+Changes should be visible immediately in the preview but should not be committed until the user selects Save.
+
+Provide Save, Cancel, and Restore Defaults actions.
+
+Restore Defaults should modify the current editing draft only until the user confirms the changes.
+
+Each business card profile must retain its own card style and accent preferences.
+
+13. Share Screen
+
+The Share screen must prioritize fast access to the primary business card.
+
+Display a compact identity preview containing the profile photograph, name, professional title, and organization.
+
+Provide the following sharing methods:
+
+Full Contact QR
+
+Generate a standards-compatible QR code containing the selected business card's contact information in vCard format.
+
+The recipient should be able to scan the QR code using a compatible smartphone camera or QR reader and import the information into their device's contacts.
+
+The recipient must not need Cardora.
+
+Custom Share
+
+Allow the user to share only selected contact information.
+
+Share Contact File
+
+Generate a downloadable and shareable VCF file.
+
+Hosted Business Card
+
+Provide a shareable public URL and corresponding QR code when a hosted profile is configured.
+
+Add to Google Wallet
+
+Allow the user to create and save a Wallet pass associated with the selected business card.
+
+The Share screen should provide fast access to these options without excessive navigation.
+
+Allow users to deliberately select a different profile for sharing without changing their primary profile designation.
+
+14. Custom Share
+
+Create a two-step selective sharing experience.
+
+Step 1 — Select Information
+
+Automatically include the full name.
+
+Allow users to select optional professional title, organization, phone numbers, and email addresses.
+
+When multiple phone numbers or email addresses exist, allow individual selection.
+
+Provide Select All and Clear All actions where applicable.
+
+Clearly distinguish available and unavailable information.
+
+Do not automatically include unrelated profile information, addresses, social profiles, or custom fields.
+
+Step 2 — Review and Share
+
+Display the exact information that will be exported.
+
+Provide:
+
+- Show QR Code.
+- Share VCF File.
+- Save VCF File.
+- Return to selection.
+
+Remember the user's most recently used selection for each profile after sharing is initiated.
+
+Custom Share must never modify the original profile or the full-contact sharing configuration.
+
+The QR code and VCF file must contain the same selected information.
+
+15. QR Code Generation
+
+Implement real, functional QR code generation.
+
+Support three distinct QR code contexts:
+
+1. Full contact information.
+2. Custom-selected contact information.
+3. Hosted business card URL.
+
+Each QR code must encode the correct underlying data.
+
+Provide:
+
+- Large, high-contrast QR presentation.
+- Appropriate white quiet zone.
+- Save Image.
+- Share Image.
+- Copy underlying URL where applicable.
+- Clear identification of the selected profile.
+
+Generate high-quality PNG images.
+
+Saved and shared QR images must remain scannable.
+
+Use a white QR background and sufficiently dark foreground even when the application is in dark mode.
+
+Do not allow decorative styling to compromise QR readability.
+
+Detect excessive QR payload sizes.
+
+If contact information is too large to produce a reliably scannable QR code, explain the limitation and recommend Custom Share, VCF sharing, or a hosted profile URL.
+
+Do not silently truncate contact information.
+
+16. vCard and VCF Export
+
+Implement standards-compatible vCard contact generation.
+
+Support structured names, organization, professional title, telephone numbers, email addresses, postal addresses, websites, and other supported fields.
+
+Use appropriate escaping, encoding, and line formatting.
+
+Support international contact information and Unicode characters.
+
+Ensure compatibility with common Android and iOS contact applications.
+
+Generate actual .vcf files, not text files with an incorrect extension.
+
+Provide appropriate file names based on the business card identity.
+
+Allow users to save, download, and share the generated file.
+
+Where platform sharing APIs are unavailable, provide a functional download fallback.
+
+Do not include hidden or unselected information in Custom Share exports.
+
+17. Hosted Digital Business Cards
+
+Provide an optional hosted digital business card feature.
+
+Users should be able to publish a professional business card to a unique, shareable HTTPS URL.
+
+Example URL structure:
+
+cardora.example/card/unique-profile-identifier
+
+The domain above is illustrative. Use the actual configured deployment domain.
+
+The public business card must:
+
+- Work without requiring the recipient to install Cardora.
+- Work on Android, iOS, desktop, and tablet browsers.
+- Display the published profile photograph and cover image.
+- Display approved professional and contact information.
+- Reflect the selected business card appearance where practical.
+- Provide interactive contact buttons.
+- Provide a Save Contact button that downloads a VCF file.
+- Display approved websites and professional links.
+- Provide a polished mobile experience.
+
+Users must explicitly choose which information is published.
+
+Provide:
+
+- Publish Profile.
+- Update Published Profile.
+- Unpublish Profile.
+- Copy Public Link.
+- Share Public Link.
+- Show Hosted Profile QR.
+
+Clearly distinguish local profile information from publicly published information.
+
+Do not publish information automatically.
+
+Implement appropriate ownership verification and authentication for hosted profile management.
+
+Core local business card functionality must remain available without creating a hosted profile or account.
+
+18. Google Wallet Integration
+
+Google Wallet integration is a core Cardora feature, not a decorative placeholder.
+
+Allow users to add individual business card profiles to Google Wallet as appropriate digital passes.
+
+Wallet pass design
+
+Create a professional pass using supported Google Wallet pass fields.
+
+Where supported and permitted, display:
+
+- Cardora or approved business branding.
+- Professional display name.
+- Professional title.
+- Organization.
+- Brand accent color.
+- Appropriate logo or image.
+- Scannable QR code.
+- Link to the hosted business card.
+
+Use a compact and elegant presentation consistent with Google Wallet's supported layouts.
+
+Do not attempt to reproduce the full Cardora application interface inside Google Wallet.
+
+Wallet QR code
+
+Prefer a stable hosted business card URL as the Wallet QR code payload.
+
+This allows recipients to scan the Wallet pass and access the latest published business card information.
+
+The public URL must be explicitly approved by the user before being associated with the pass.
+
+Wallet pass management
+
+Each Cardora profile should have its own stable Wallet pass identifier.
+
+Support:
+
+- Preview Wallet Pass.
+- Add to Google Wallet.
+- Update Wallet Pass.
+- Display available Wallet integration status.
+- Explain how to remove a pass from Google Wallet.
+
+Updating a profile should allow the associated Wallet pass to be updated without unnecessarily creating duplicate passes.
+
+Do not claim that a pass has been removed from a user's Wallet unless the supported integration provides confirmation.
+
+Technical integration
+
+Use the official Google Wallet API.
+
+Evaluate the Generic Pass type and confirm that the proposed business card use case and included information comply with Google's current policies.
+
+If the proposed data requires a Generic Private Pass or additional approval, document that requirement and adjust the implementation accordingly.
+
+For web applications, implement:
+
+- Google Wallet issuer configuration.
+- Google Cloud service account authorization.
+- GenericClass creation and management.
+- GenericObject creation and management.
+- Secure server-side JWT signing.
+- Official Add to Google Wallet links.
+- Pass update functionality.
+
+For native Android applications, evaluate the official Google Wallet Android SDK and use supported integration methods.
+
+Use Google's official Add to Google Wallet branding assets.
+
+Never expose service account credentials, private keys, or signing secrets in frontend JavaScript, client-side storage, source control, or application logs.
+
+Wallet preview
+
+Provide an in-app visual preview of the intended Wallet pass.
+
+Clearly label this as a preview.
+
+Do not represent the preview as an actual installed Google Wallet pass.
+
+Development and demonstration mode
+
+If Google Wallet issuer credentials or publishing approval are unavailable:
+
+- Provide a functional local Wallet pass preview.
+- Implement the required integration architecture.
+- Prepare secure backend endpoints.
+- Provide configuration instructions.
+- Clearly indicate that live Wallet issuance is not configured.
+- Do not generate fake Wallet links.
+- Do not display false success messages.
+
+Document how to configure test users, issue test passes, and request production publishing access.
+
+Official documentation:
+
+https://developers.google.com/wallet/generic
+
+https://developers.google.com/wallet/generic/web
+
+https://developers.google.com/wallet/generic/android
+
+19. Local Storage and Offline Functionality
+
+Store business card profiles locally using an appropriate persistent storage technology.
+
+The following functionality should work offline wherever supported:
+
+- Create business cards.
+- Edit business cards.
+- Switch profiles.
+- Change appearance.
+- View saved business cards.
+- Generate contact QR codes.
+- Generate Custom Share QR codes.
+- Generate VCF files.
+- Save QR images.
+- Access saved profile photographs.
+
+Clearly identify features that require internet connectivity, including:
+
+- Publishing hosted profiles.
+- Updating hosted profiles.
+- Creating or updating Google Wallet passes.
+- Accessing external websites.
+
+Do not make the entire application dependent on an internet connection.
+
+20. Backup and Restore
+
+Provide a reliable backup and restore system.
+
+A backup should preserve:
+
+- All business card profiles.
+- Profile identifiers.
+- Primary profile designation.
+- Profile photographs.
+- Cover images.
+- Professional information.
+- Contact information.
+- Social and professional links.
+- Custom fields.
+- Card appearance settings.
+- Sharing preferences.
+- Relevant non-secret hosted profile and Wallet associations.
+
+Allow users to export a portable backup file.
+
+Use a versioned backup format.
+
+Provide:
+
+- Create Backup.
+- Restore Backup.
+- Backup file validation.
+- Restore preview.
+- Restore confirmation.
+- Clear success and failure feedback.
+
+Validate the entire backup before modifying existing data.
+
+Do not partially overwrite the user's profiles when restoration fails.
+
+Do not include service account credentials, authentication secrets, or private signing keys in backups.
+
+Test backup and restore using multiple profiles, photographs, appearance settings, and custom fields.
+
+21. Android Home Screen Integration
+
+If native Android functionality is supported, implement a resizable Cardora home screen widget.
+
+The widget should display:
+
+- Profile photograph or initials.
+- Full name.
+- Professional title.
+- Appropriate accent color.
+
+Support responsive compact, standard, and expanded layouts.
+
+For very compact layouts, allow the professional title to be represented using initials when necessary.
+
+Provide quick access to the primary card's sharing screen.
+
+Provide an Android launcher shortcut named Show My QR Code.
+
+The shortcut should open the primary business card's QR code directly.
+
+If the generated application is web-based and these native capabilities are unavailable, provide appropriate supported PWA shortcuts instead.
+
+Do not falsely simulate native Android widgets or claim unsupported platform integration.
+
+22. Settings
+
+Create a clean settings screen containing:
+
+Appearance
+
+- Light mode.
+- Dark mode.
+- System appearance.
+
+Data Management
+
+- Create Backup.
+- Restore Backup.
+- Delete Local Data with explicit confirmation.
+
+Google Wallet
+
+- Integration information.
+- Wallet pass management.
+- Configuration or availability status.
+
+Support
+
+- Help and Frequently Asked Questions.
+- Instructions for creating business cards.
+- Instructions for sharing QR codes.
+- Instructions for adding cards to Google Wallet.
+- Backup and restore guidance.
+
+About Cardora
+
+- Application name.
+- Version information.
+- Privacy information.
+- Terms of use.
+- Relevant open-source licenses.
+
+Do not display nonfunctional settings or buttons.
+
+23. Security and Privacy
+
+Treat business card information as personal data.
+
+Implement privacy-conscious defaults.
+
+Requirements:
+
+- No automatic publication of private information.
+- Explicit user consent before creating hosted profiles.
+- Explicit consent before transferring profile information to external services.
+- Secure HTTPS communication.
+- Server-side protection of API credentials.
+- Ownership validation for hosted profile modifications.
+- Input validation and sanitization.
+- Protection against unauthorized profile access.
+- No unnecessary collection of personal information.
+- No sensitive information in application logs.
+- No hidden tracking or analytics.
+- No unnecessary device permissions.
+
+Clearly communicate which information is stored locally and which information is transmitted externally.
+
+24. Accessibility and Responsive Design
+
+Ensure the application works across different screen sizes and device orientations.
+
+Support:
+
+- Small smartphones.
+- Large smartphones.
+- Tablets.
+- Desktop browsers where applicable.
+- System font scaling.
+- Screen readers.
+- Keyboard navigation where applicable.
+- Accessible color contrast.
+- Meaningful labels for icon-only actions.
+- Comfortable touch targets.
+- Long names and professional titles.
+- International characters.
+
+Prevent text clipping, overlapping elements, horizontal overflow, and inaccessible controls.
+
+25. Error Handling
+
+Implement meaningful error messages and recovery options.
+
+Handle:
+
+- Invalid email addresses.
+- Invalid URLs.
+- Invalid or unsupported images.
+- Missing profile information.
+- Excessively large QR payloads.
+- Failed file downloads.
+- Unsupported sharing capabilities.
+- Corrupted backup files.
+- Failed backup restoration.
+- Network failures.
+- Hosted profile publishing failures.
+- Google Wallet configuration errors.
+- Google Wallet issuance failures.
+
+Never display a success message unless the requested operation has actually succeeded.
+
+26. Explicit Scope Exclusions
+
+Do not implement:
+
+- My Contacts.
+- Contact management databases.
+- Contact collection.
+- Contact importing.
+- Business card scanning.
+- QR code scanning.
+- Optical character recognition.
+- Contact deduplication.
+- CRM functionality.
+- Lead management.
+- Social networking feeds.
+- Messaging systems.
+- Contact exchange history.
+- NFC programming.
+- Subscription payment processing.
+- Unnecessary AI chatbots.
+
+Keep Cardora focused on creating, managing, personalizing, publishing, and sharing the user's own digital business cards.
+
+27. Testing and Acceptance Criteria
+
+Verify that users can:
+
+1. Create their first business card.
+2. Create multiple independent profiles.
+3. Edit and save profile information.
+4. Switch active profiles without changing the primary profile.
+5. Change the primary profile independently.
+6. Restart the application without losing saved information.
+7. Upload and display profile photographs.
+8. Upload and display cover images.
+9. Switch between all seven business card styles.
+10. Change accent colors and application appearance.
+11. Generate a valid full-contact QR code.
+12. Generate a valid Custom Share QR code.
+13. Download a valid VCF contact file.
+14. Save and share a scannable QR image.
+15. Publish a hosted business card when configured.
+16. Open the hosted business card on another device.
+17. Download contact information from the hosted business card.
+18. Preview a Google Wallet pass.
+19. Issue a real Google Wallet test pass when valid credentials are configured.
+20. Update an existing Wallet pass without creating unnecessary duplicates.
+21. Create a complete backup.
+22. Restore multiple profiles from a valid backup.
+23. Reject an invalid backup without losing existing information.
+24. Use core local features without an internet connection.
+25. Navigate the application without encountering nonfunctional controls.
+
+Report each verification result as PASS, FAIL, or NOT TESTED.
+
+Do not claim physical-device testing or successful Google Wallet issuance unless those operations were actually performed.
+
+28. Final Deliverables
+
+Generate a complete working application.
+
+Provide:
+
+- Functional application interface.
+- Complete source code.
+- Reusable UI components.
+- Persistent profile storage.
+- Functional QR code generation.
+- Functional vCard export.
+- Business card personalization.
+- Multiple profile management.
+- Backup and restore.
+- Hosted profile implementation.
+- Google Wallet integration architecture and implementation.
+- Configuration documentation.
+- Environment variable examples without real secrets.
+- Deployment instructions.
+- Testing instructions.
+- Known limitations.
+
+Clearly identify any features that require additional external configuration.
+
+Prioritize functional implementation over decorative mockups.
+
+Make reasonable technical decisions where necessary, but document significant assumptions and platform limitations.
+
+The finished application should feel like a polished, commercially viable digital business card product.
+
+Begin building Cardora.
