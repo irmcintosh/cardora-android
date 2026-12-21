@@ -312,7 +312,8 @@ data class WalletPassConfig(
     val isIssued: Boolean = false,
     val approvedHostedUrl: String = "",
     val useHostedUrlForQr: Boolean = true,
-    val lastUpdatedAt: Long? = null
+    val lastUpdatedAt: Long? = null,
+    val logoUrl: String? = null
 )
 
 data class BusinessCardProfile(

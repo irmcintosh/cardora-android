@@ -9,13 +9,13 @@ Baseline v5.0 — 2026-12-21. All checks below are pending for the next changed 
 | T-03 | Collapsed/expanded stack, light/dark covers | Gestures and selection preserved; readable text; no duplicate badge if UI changes approved |
 | T-04 | Share QR, Save QR, Custom Share, VCF | Valid exports and scan/import on physical device; no unwanted fields |
 | T-05 | Native Wallet on published build | Existing signing identity authorized; add/manage works; QR scans; no required backend |
-| T-06 | Wallet logo per profile | Correct icon in list and expanded pass; missing/invalid source fallback; no cross-profile changes; verify existing pass update behavior |
+| T-06 | Wallet logo per profile | Local JVM/Robolectric payload, URL validation, UI, and fallback checks passed; **physical-device Google Wallet verification pending** (list/expanded pass icon rendering, cross-profile isolation, and native `savePasses` existing-pass update behavior) |
 | T-07 | Hosted-card removal | No obsolete UI or active dependency; offline sharing works; legacy backup restore safe; no accidental removal of ordinary websites |
-| T-08 | Backup round trip | Profiles, photos, styles, Primary and Featured preserved; old backups compatible; corrupt/oversized files handled safely |
+| T-08 | Backup round trip | Local JVM/Robolectric backup round trip (including per-profile Wallet logo and legacy backups without `logoUrl`) passed; physical-device restore verification pending |
 | T-09 | Widget and shortcut | Correct Primary card, QR and resize behavior |
 | T-10 | Developer options | Hidden by default; seven taps, persistence and disable work |
 | T-11 | Help/privacy/terms | Match implemented behavior, not planned behavior |
 | T-12 | Production Wallet access | Verify review result and TEST ONLY label on physical device |
 
 ## Evidence and release gate
-Record build/version, device, test result, evidence and owner acceptance. Run applicable tests after each change; do not mark complete on compilation alone. Owner previously confirmed Featured browsing and published native Wallet issuance, but those observations are not a new regression run. No signing, package or version changes without authorization.
+Record build/version, device, test result, evidence and owner acceptance. Run applicable tests after each change; do not mark complete on compilation alone. Owner previously confirmed Featured browsing and published native Wallet issuance, but those observations are not a new regression run. On 2026-12-21, WAL-01 local JVM/Robolectric tests (`GoogleWalletIntegrationTest`, `CardoraCoreUnitTest`, `CardoraRobolectricTest`, `FunctionalIntegrationTest`) and debug compilation passed; physical-device Google Wallet verification for WAL-01 remains pending owner confirmation. No signing, package or version changes without authorization.

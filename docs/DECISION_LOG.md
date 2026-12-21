@@ -11,7 +11,7 @@ Recorded 2026-12-21; dates below are recording dates, not inferred original appr
 | D-05 | English-only | Approved; multilingual support removed |
 | D-06 | Remove Hosted Business Card | Approved; owner has no hosting infrastructure; implementation pending |
 | D-07 | Preserve native Wallet issuance and signing | Approved; owner confirmed published-app issuance after authorization correction |
-| D-08 | Profile-specific Wallet icons next | Owner requested enhancement; implementation details and image source unresolved |
+| D-08 | Profile-specific Wallet icons (WAL-01) | Implemented via `GenericObject.logo` with optional per-profile public HTTPS image URL and default letter fallback; no hosting infrastructure introduced; physical-device verification pending |
 | D-09 | AI Studio manages versioning | Established owner constraint; no manual version bump |
 | D-10 | GitHub development record and Drive dashboard | Documentation workflow approved; manual synchronization, no automatic integration |
 | D-11 | UI refinements and future enhancements | Proposed/deferred only; not approved for implementation |

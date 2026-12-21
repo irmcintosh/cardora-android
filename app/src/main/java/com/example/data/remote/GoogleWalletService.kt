@@ -209,6 +209,9 @@ class GoogleWalletService(
     fun resolveWalletQrPayload(profile: BusinessCardProfile): Pair<String, Boolean> =
         WalletPassPayloadBuilder.resolveQrPayload(profile)
 
+    fun resolveWalletLogoUrl(profile: BusinessCardProfile): String? =
+        WalletPassPayloadBuilder.resolveLogoUrl(profile, logoUrl)
+
     fun resolveObjectSuffix(profile: BusinessCardProfile): String =
         WalletPassPayloadBuilder.resolveObjectSuffix(profile)
 
@@ -336,7 +339,7 @@ class GoogleWalletService(
             accentHex = walletBackgroundHexForAccent(profile.appearance.accent),
             qrPayload = qrPayload,
             hostedCardUrl = if (isHostedQr) qrPayload else null,
-            heroImageUrl = logoUrl.takeIf { it.isNotEmpty() }
+            heroImageUrl = resolveWalletLogoUrl(profile)
         )
 
         val ownershipProof = deriveOwnershipProof(profile.id)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,17 +20,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.domain.QrCodeGenerator
 import com.example.domain.QrGenerationResult
 import com.example.model.BusinessCardProfile
@@ -38,6 +47,67 @@ import com.example.ui.theme.accentContainer
 import com.example.ui.theme.cardBorderColor
 import com.example.ui.theme.cardGradientColors
 import com.example.ui.theme.onAccentColor
+import com.example.wallet.WalletPassPayloadBuilder
+
+@Composable
+fun WalletPassLogoAvatar(
+    cardTitle: String,
+    logoUrl: String?,
+    accent: Color,
+    onAccent: Color,
+    size: Dp = 32.dp,
+    imageTestTag: String? = null,
+    defaultTestTag: String? = null,
+    onPreviewLoadErrorChanged: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val normalizedUrl = remember(logoUrl) {
+        WalletPassPayloadBuilder.normalizeWalletLogoUrl(logoUrl)
+    }
+    val fallbackLetter = remember(cardTitle) {
+        cardTitle.trim().ifEmpty { "Cardora" }.first().uppercaseChar().toString()
+    }
+    var loadFailed by remember(normalizedUrl) { mutableStateOf(false) }
+
+    LaunchedEffect(normalizedUrl, loadFailed) {
+        onPreviewLoadErrorChanged(normalizedUrl != null && loadFailed)
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(accent),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = fallbackLetter,
+            style = if (size >= 48.dp) {
+                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            } else {
+                MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+            },
+            color = onAccent,
+            modifier = if (defaultTestTag != null && (normalizedUrl == null || loadFailed)) {
+                Modifier.testTag(defaultTestTag)
+            } else {
+                Modifier
+            }
+        )
+        if (normalizedUrl != null && !loadFailed) {
+            AsyncImage(
+                model = normalizedUrl,
+                contentDescription = "$cardTitle Google Wallet pass icon",
+                contentScale = ContentScale.Crop,
+                onError = { loadFailed = true },
+                onSuccess = { loadFailed = false },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (imageTestTag != null) Modifier.testTag(imageTestTag) else Modifier)
+            )
+        }
+    }
+}
 
 /**
  * Consumer-focused in-app preview of a Google Wallet business card pass.
@@ -48,13 +118,15 @@ fun WalletPassPreviewCard(
     profile: BusinessCardProfile,
     qrPayload: String,
     isHostedQr: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    logoUrl: String? = WalletPassPayloadBuilder.normalizeWalletLogoUrl(profile.walletConfig.logoUrl)
 ) {
     val accent = profile.appearance.accent.accentColor(isDark = true)
     val accentBg = profile.appearance.accent.accentContainer(isDark = true)
     val onAccent = profile.appearance.accent.onAccentColor(isDark = true)
     val (passTop, passBottom) = profile.appearance.accent.cardGradientColors(isDark = true)
     val passBorder = profile.appearance.accent.cardBorderColor(isDark = true)
+    val headerTitle = profile.organization.trim().ifBlank { "Cardora" }
 
     val qrResult = remember(qrPayload) {
         QrCodeGenerator.generateQrBitmap(qrPayload, sizePx = 512)
@@ -86,21 +158,17 @@ fun WalletPassPreviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "C",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = onAccent
-                        )
-                    }
+                    WalletPassLogoAvatar(
+                        cardTitle = headerTitle,
+                        logoUrl = logoUrl,
+                        accent = accent,
+                        onAccent = onAccent,
+                        size = 30.dp,
+                        imageTestTag = "wallet_preview_custom_logo",
+                        defaultTestTag = "wallet_preview_default_logo"
+                    )
                     Text(
-                        text = profile.organization.ifBlank { "Cardora" },
+                        text = headerTitle,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = Color(0xFFF1F5F9),
                         maxLines = 1,

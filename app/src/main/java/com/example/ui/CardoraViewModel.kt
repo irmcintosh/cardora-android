@@ -19,6 +19,7 @@ import com.example.model.BusinessCardProfile
 import com.example.model.CardAppearance
 import com.example.model.CustomShareSelection
 import com.example.model.HostedPublishOptions
+import com.example.wallet.WalletPassPayloadBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -439,6 +440,42 @@ class CardoraViewModel(
                     approvedHostedUrl = approvedHostedUrl.trim()
                 )
             )
+        }
+    }
+
+    fun updateWalletLogoUrl(
+        profileId: String,
+        rawLogoUrl: String?
+    ) {
+        val profile = getProfileById(profileId) ?: return
+        val trimmed = rawLogoUrl?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                repository.updateWalletConfig(
+                    profileId,
+                    profile.walletConfig.copy(
+                        passObjectId = profile.stableWalletPassId,
+                        logoUrl = null
+                    )
+                )
+                showMessage("Wallet pass icon reset to default.")
+            }
+            return
+        }
+        val normalized = WalletPassPayloadBuilder.normalizeWalletLogoUrl(trimmed)
+        if (normalized == null) {
+            showMessage("Enter a valid public HTTPS image URL (https://...).", isError = true)
+            return
+        }
+        viewModelScope.launch {
+            repository.updateWalletConfig(
+                profileId,
+                profile.walletConfig.copy(
+                    passObjectId = profile.stableWalletPassId,
+                    logoUrl = normalized
+                )
+            )
+            showMessage("Wallet pass icon updated.")
         }
     }
 

@@ -90,7 +90,10 @@ class ProfileRepository(
             photoPath = duplicatedPhoto,
             coverPath = duplicatedCover,
             hostedConfig = HostedProfileConfig(), // Independent hosted state
-            walletConfig = WalletPassConfig(passObjectId = "cardora_pass_${newId.replace("-", "")}"),
+            walletConfig = WalletPassConfig(
+                passObjectId = "cardora_pass_${newId.replace("-", "")}",
+                logoUrl = source.walletConfig.logoUrl
+            ),
             createdAt = now,
             updatedAt = now
         )

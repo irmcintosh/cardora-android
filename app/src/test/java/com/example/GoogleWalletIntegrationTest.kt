@@ -4,12 +4,17 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
 import com.example.data.remote.GoogleWalletService
 import com.example.data.remote.WalletActivityResult
@@ -18,6 +23,8 @@ import com.example.data.remote.WalletLaunchMethod
 import com.example.data.remote.WalletOperationResult
 import com.example.data.remote.WalletSdkAvailability
 import com.example.data.remote.WalletServiceConfig
+import com.example.domain.BackupManager
+import com.example.domain.BackupValidationResult
 import com.example.model.AccentPreset
 import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
@@ -38,6 +45,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,7 +74,8 @@ class GoogleWalletIntegrationTest {
         website: String = "https://meridian.example",
         accent: AccentPreset = AccentPreset.SAPPHIRE,
         useHostedUrlForQr: Boolean = false,
-        approvedHostedUrl: String = ""
+        approvedHostedUrl: String = "",
+        logoUrl: String? = null
     ) = BusinessCardProfile(
         id = id,
         profileLabel = "Work",
@@ -81,7 +90,8 @@ class GoogleWalletIntegrationTest {
         appearance = CardAppearance(accent = accent),
         walletConfig = WalletPassConfig(
             useHostedUrlForQr = useHostedUrlForQr,
-            approvedHostedUrl = approvedHostedUrl
+            approvedHostedUrl = approvedHostedUrl,
+            logoUrl = logoUrl
         )
     )
 
@@ -471,5 +481,219 @@ class GoogleWalletIntegrationTest {
 
         store.setDeveloperModeEnabled(false)
         assertFalse(PreferencesStore(context).getPreferencesOnce().developerModeEnabled)
+    }
+
+    @Test
+    fun payloadBuilder_supportsPerProfileHttpsLogoFallbackAndStablePassId() {
+        val logoUrl = "https://cdn.meridian.example/assets/brand-logo.png"
+        val profileWithLogo = sampleProfile(id = "card-logo", logoUrl = logoUrl)
+        val profileWithoutLogo = sampleProfile(id = "card-default", logoUrl = null)
+        val profileWithInvalidLogo = sampleProfile(id = "card-invalid", logoUrl = "http://insecure.example/logo.png")
+
+        val builtWithLogo = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
+            profile = profileWithLogo,
+            issuerId = "3388000000023275160",
+            classSuffix = "cardora_business_card"
+        ).getOrThrow()
+        val objWithLogo = JSONObject(builtWithLogo.unsignedJson)
+            .getJSONObject("payload")
+            .getJSONArray("genericObjects")
+            .getJSONObject(0)
+
+        assertEquals(logoUrl, builtWithLogo.logoUrl)
+        assertTrue(objWithLogo.has("logo"))
+        assertEquals(
+            logoUrl,
+            objWithLogo.getJSONObject("logo").getJSONObject("sourceUri").getString("uri")
+        )
+        assertEquals(
+            "Meridian Systems logo",
+            objWithLogo.getJSONObject("logo").getJSONObject("contentDescription")
+                .getJSONObject("defaultValue").getString("value")
+        )
+
+        // Updating logo preserves the exact same stable pass object ID and class ID (no duplicate IDs)
+        val updatedLogoUrl = "https://cdn.meridian.example/assets/brand-logo-v2.png"
+        val builtUpdated = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
+            profile = profileWithLogo.copy(walletConfig = profileWithLogo.walletConfig.copy(logoUrl = updatedLogoUrl)),
+            issuerId = "3388000000023275160",
+            classSuffix = "cardora_business_card"
+        ).getOrThrow()
+        assertEquals(builtWithLogo.fullObjectId, builtUpdated.fullObjectId)
+        assertEquals(builtWithLogo.fullClassId, builtUpdated.fullClassId)
+        assertEquals(updatedLogoUrl, builtUpdated.logoUrl)
+
+        // Profile without logo omits GenericObject.logo so Google Wallet preserves default letter icon
+        val builtDefault = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
+            profile = profileWithoutLogo,
+            issuerId = "3388000000023275160",
+            classSuffix = "cardora_business_card"
+        ).getOrThrow()
+        val objDefault = JSONObject(builtDefault.unsignedJson)
+            .getJSONObject("payload")
+            .getJSONArray("genericObjects")
+            .getJSONObject(0)
+        assertNull(builtDefault.logoUrl)
+        assertFalse(objDefault.has("logo"))
+
+        // Invalid/non-HTTPS URLs are rejected and omitted safely
+        val builtInvalid = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
+            profile = profileWithInvalidLogo,
+            issuerId = "3388000000023275160",
+            classSuffix = "cardora_business_card"
+        ).getOrThrow()
+        val objInvalid = JSONObject(builtInvalid.unsignedJson)
+            .getJSONObject("payload")
+            .getJSONArray("genericObjects")
+            .getJSONObject(0)
+        assertNull(builtInvalid.logoUrl)
+        assertFalse(objInvalid.has("logo"))
+
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("http://example.com/logo.png"))
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("file:///storage/emulated/0/logo.png"))
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("content://media/external/images/1"))
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("data:image/png;base64,AAAA"))
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("https://localhost/logo.png"))
+        assertNull(WalletPassPayloadBuilder.normalizeWalletLogoUrl("https://example.com/my logo.png"))
+        assertEquals(
+            "https://example.com/logo.png",
+            WalletPassPayloadBuilder.normalizeWalletLogoUrl("  https://example.com/logo.png  ")
+        )
+    }
+
+    @Test
+    fun walletScreen_passIconEditorValidatesHttpsUrlAndSaves() {
+        val profile = sampleProfile(logoUrl = null)
+        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        var savedLogoUrl: String? = "UNSET"
+
+        composeRule.setContent {
+            CardoraTheme {
+                WalletScreen(
+                    profile = profile,
+                    qrPayload = qrPayload,
+                    isHostedQr = isHostedQr,
+                    isLiveIssuanceConfigured = true,
+                    walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
+                    isBusy = false,
+                    onSaveWalletPreferences = { _, _ -> },
+                    onAddToWallet = {},
+                    onUpdateWalletPass = {},
+                    onNavigateBack = {},
+                    onSaveWalletLogoUrl = { savedLogoUrl = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("wallet_pass_icon_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Default letter icon").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wallet_logo_remove_button").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("wallet_logo_change_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wallet_logo_editor_dialog").assertIsDisplayed()
+
+        // Invalid HTTP URL shows inline error and disables Save
+        composeRule.onNodeWithTag("wallet_logo_url_input").performTextInput("http://insecure.example/logo.png")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wallet_logo_url_error").assertIsDisplayed()
+        composeRule.onNodeWithTag("wallet_logo_save_button").assertIsNotEnabled()
+
+        // Valid HTTPS URL enables Save and invokes callback
+        composeRule.onNodeWithTag("wallet_logo_url_input").performTextClearance()
+        composeRule.onNodeWithTag("wallet_logo_url_input").performTextInput("https://cdn.meridian.example/icon.png")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wallet_logo_url_error").assertDoesNotExist()
+        composeRule.onNodeWithTag("wallet_logo_save_button").assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("https://cdn.meridian.example/icon.png", savedLogoUrl)
+    }
+
+    @Test
+    fun walletScreen_configuredPassIconShowsHostAndRemoveAction() {
+        val profile = sampleProfile(logoUrl = "https://cdn.meridian.example/icon.png")
+        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        var removedCallbackValue: String? = "UNSET"
+
+        composeRule.setContent {
+            CardoraTheme {
+                WalletScreen(
+                    profile = profile,
+                    qrPayload = qrPayload,
+                    isHostedQr = isHostedQr,
+                    isLiveIssuanceConfigured = true,
+                    walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
+                    isBusy = false,
+                    onSaveWalletPreferences = { _, _ -> },
+                    onAddToWallet = {},
+                    onUpdateWalletPass = {},
+                    onNavigateBack = {},
+                    onSaveWalletLogoUrl = { removedCallbackValue = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Custom HTTPS logo · cdn.meridian.example").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wallet_logo_remove_button").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertNull(removedCallbackValue)
+    }
+
+    @Test
+    fun backupManager_roundTripsPerProfileWalletLogosAndAcceptsLegacyBackupWithoutLogoField() = runTest {
+        val backupManager = BackupManager(ImageStorageManager(context))
+        val cardWithLogo = sampleProfile(
+            id = "backup-logo-1",
+            firstName = "Elena",
+            lastName = "Vance",
+            logoUrl = "https://cdn.meridian.example/elena-logo.png"
+        )
+        val cardWithoutLogo = sampleProfile(
+            id = "backup-logo-2",
+            firstName = "Marcus",
+            lastName = "Chen",
+            logoUrl = null
+        )
+
+        val exportedJson = backupManager.createBackupJson(
+            profiles = listOf(cardWithLogo, cardWithoutLogo),
+            primaryProfileId = cardWithLogo.id,
+            themeMode = AppThemeMode.DARK,
+            featuredProfileId = cardWithoutLogo.id
+        ).getOrThrow()
+
+        val validation = backupManager.validateBackupJson(exportedJson)
+        assertTrue("Expected valid backup, got $validation", validation is BackupValidationResult.Valid)
+        val restored = backupManager.materializeRestoredProfiles(
+            (validation as BackupValidationResult.Valid).preview.document
+        ).getOrThrow()
+
+        assertEquals(2, restored.size)
+        assertEquals(
+            "https://cdn.meridian.example/elena-logo.png",
+            restored.first { it.id == cardWithLogo.id }.walletConfig.logoUrl
+        )
+        assertNull(restored.first { it.id == cardWithoutLogo.id }.walletConfig.logoUrl)
+
+        // Legacy backup without walletConfig.logoUrl and without featuredProfileId still validates and restores cleanly
+        val legacyBaseJson = backupManager.createBackupJson(
+            profiles = listOf(cardWithoutLogo),
+            primaryProfileId = cardWithoutLogo.id,
+            themeMode = AppThemeMode.DARK,
+            featuredProfileId = null
+        ).getOrThrow()
+        assertFalse("Null logoUrl should be omitted for backward compatibility", legacyBaseJson.contains("\"logoUrl\""))
+        assertFalse("Null featuredProfileId should be omitted for backward compatibility", legacyBaseJson.contains("\"featuredProfileId\""))
+
+        val legacyValidation = backupManager.validateBackupJson(legacyBaseJson)
+        assertTrue("Legacy backup without logoUrl must remain valid", legacyValidation is BackupValidationResult.Valid)
+        val legacyRestored = backupManager.materializeRestoredProfiles(
+            (legacyValidation as BackupValidationResult.Valid).preview.document
+        ).getOrThrow()
+        assertNull(legacyRestored.first().walletConfig.logoUrl)
     }
 }

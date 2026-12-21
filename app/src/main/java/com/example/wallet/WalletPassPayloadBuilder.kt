@@ -7,6 +7,7 @@ import com.example.model.CustomShareSelection
 import com.example.ui.theme.hexString
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 
 /**
  * Pure payload builder for Google Wallet Generic Passes (GenericClass + GenericObject)
@@ -20,6 +21,8 @@ object WalletPassPayloadBuilder {
     private const val MAX_WALLET_QR_BYTES = 1024
     private const val MAX_WALLET_ID_SUFFIX_LENGTH = 64
 
+    private const val MAX_WALLET_LOGO_URL_LENGTH = 2048
+
     private val ISSUER_ID_REGEX = Regex("^\\d{5,30}$")
     private val SAFE_IDENTIFIER_REGEX = Regex("[^A-Za-z0-9._-]")
 
@@ -29,7 +32,8 @@ object WalletPassPayloadBuilder {
         val fullObjectId: String,
         val objectSuffix: String,
         val qrPayload: String,
-        val isHostedQr: Boolean
+        val isHostedQr: Boolean,
+        val logoUrl: String? = null
     )
 
     fun isValidIssuerId(raw: String): Boolean = ISSUER_ID_REGEX.matches(raw.trim())
@@ -46,6 +50,37 @@ object WalletPassPayloadBuilder {
             .ifEmpty { "cardora_pass_${sanitizeIdentifier(profile.id)}" }
             .take(MAX_WALLET_ID_SUFFIX_LENGTH)
     }
+
+    /**
+     * Validates and normalizes an optional Google Wallet pass logo URL.
+     * Google Wallet GenericObject.logo.sourceUri.uri requires a publicly accessible HTTPS URL.
+     * Returns null if blank or invalid.
+     */
+    fun normalizeWalletLogoUrl(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed.length > MAX_WALLET_LOGO_URL_LENGTH) return null
+        if (trimmed.any { it.isWhitespace() || it.isISOControl() }) return null
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
+        if (!uri.scheme.equals("https", ignoreCase = true)) return null
+        if (!uri.userInfo.isNullOrBlank()) return null
+        val host = uri.host?.trim().orEmpty()
+        if (host.isEmpty() || !host.contains('.') || host.startsWith('.') || host.endsWith('.')) return null
+        if (host.equals("localhost", ignoreCase = true)) return null
+        return trimmed
+    }
+
+    fun isValidWalletLogoUrl(raw: String?): Boolean = normalizeWalletLogoUrl(raw) != null
+
+    /**
+     * Resolves the effective GenericObject logo URL for a profile.
+     * Prefers the profile's own configured logo URL, falling back to an optional build-level default.
+     * Returns null when no valid HTTPS logo URL is configured so Google Wallet keeps its default letter icon.
+     */
+    fun resolveLogoUrl(
+        profile: BusinessCardProfile,
+        fallbackLogoUrl: String = ""
+    ): String? = normalizeWalletLogoUrl(profile.walletConfig.logoUrl)
+        ?: normalizeWalletLogoUrl(fallbackLogoUrl)
 
     /**
      * Resolves the QR payload embedded inside the Google Wallet Generic Pass.
@@ -203,9 +238,7 @@ object WalletPassPayloadBuilder {
                     !it.equals(cardTitleText, ignoreCase = true)
             }.orEmpty()
         }
-        val normalizedLogoUrl = logoUrl.trim()
-            .takeIf { it.startsWith("https://", ignoreCase = true) }
-            .orEmpty()
+        val effectiveLogoUrl = resolveLogoUrl(profile, logoUrl)
 
         val genericObject = JSONObject().apply {
             put("id", fullObjectId)
@@ -218,12 +251,12 @@ object WalletPassPayloadBuilder {
             if (subheaderText.isNotEmpty()) {
                 put("subheader", localizedString(subheaderText))
             }
-            if (normalizedLogoUrl.isNotEmpty()) {
+            if (effectiveLogoUrl != null) {
                 put(
                     "logo",
                     JSONObject()
-                        .put("sourceUri", JSONObject().put("uri", normalizedLogoUrl))
-                        .put("contentDescription", localizedString("Cardora business card logo"))
+                        .put("sourceUri", JSONObject().put("uri", effectiveLogoUrl))
+                        .put("contentDescription", localizedString("$cardTitleText logo"))
                 )
             }
             if (textModules.length() > 0) {
@@ -262,7 +295,8 @@ object WalletPassPayloadBuilder {
             fullObjectId = fullObjectId,
             objectSuffix = objectSuffix,
             qrPayload = qrPayload,
-            isHostedQr = isHostedQr
+            isHostedQr = isHostedQr,
+            logoUrl = effectiveLogoUrl
         )
     }
 

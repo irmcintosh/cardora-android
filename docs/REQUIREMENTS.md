@@ -11,8 +11,8 @@ Baseline v5.0 — 2026-12-21
 - Remove Hosted Business Card throughout the application after dependency audit. Do not introduce replacement hosting. Maintain compatibility with old backups and safe direct vCard QR fallback; distinguish any existing hosted links from ordinary profile websites.
 - No in-app developer website link, Report an Issue link, biometric lock or multilingual support.
 
-## Next enhancement direction
-Support profile-specific Google Wallet logos rather than letter fallback. Verify the supported logo field, image source requirements and saved-pass update behavior. No mandatory image hosting or new backend is authorized. If public image URLs are required, discuss the limitation before implementation.
+## Implemented pending physical-device verification (WAL-01)
+Profile-specific Google Wallet pass icons are implemented via the official `GenericObject.logo` property using an optional user-provided public HTTPS image URL per profile (no hosting infrastructure or backend introduced), with preview/change/remove controls on the Wallet screen, automatic default letter icon fallback when unset or invalid, per-profile Room and backup/restore persistence (preserving older backup compatibility), and stable `passObjectId` reuse. Physical-device verification of Google Wallet rendering and existing-pass update behavior remains pending owner confirmation.
 
 ## Proposed, not yet approved for implementation
 Cover text contrast, duplicate Featured badge removal, Share button contrast, dynamic Wallet action label, backup metadata and bounded restore, documentation and privacy corrections, developer tap timeout, regression testing.

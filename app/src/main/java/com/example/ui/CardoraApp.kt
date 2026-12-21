@@ -648,6 +648,9 @@ fun CardoraApp(
                                 installedPackageName = signingInfo.packageName,
                                 installedSigningSha1 = signingInfo.primarySha1,
                                 showDeveloperDiagnostics = uiState.developerModeEnabled,
+                                onSaveWalletLogoUrl = { url ->
+                                    viewModel.updateWalletLogoUrl(target.id, url)
+                                },
                                 onFeedback = viewModel::showMessage
                             )
                         }

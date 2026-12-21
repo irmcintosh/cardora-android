@@ -30,7 +30,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
@@ -75,8 +78,13 @@ import com.example.R
 import com.example.data.remote.WalletIssuanceMode
 import com.example.data.remote.WalletSdkAvailability
 import com.example.model.BusinessCardProfile
+import com.example.ui.components.WalletPassLogoAvatar
 import com.example.ui.components.WalletPassPreviewCard
 import com.example.ui.theme.JetBrainsMono
+import com.example.ui.theme.accentColor
+import com.example.ui.theme.onAccentColor
+import com.example.wallet.WalletPassPayloadBuilder
+import java.net.URI
 import java.text.DateFormat
 import java.util.Date
 
@@ -103,6 +111,7 @@ fun WalletScreen(
     installedPackageName: String = "",
     installedSigningSha1: String? = null,
     showDeveloperDiagnostics: Boolean = false,
+    onSaveWalletLogoUrl: (String?) -> Unit = {},
     onFeedback: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -118,9 +127,26 @@ fun WalletScreen(
         )
     }
 
+    val effectiveLogoUrl = remember(profile.walletConfig.logoUrl) {
+        WalletPassPayloadBuilder.normalizeWalletLogoUrl(profile.walletConfig.logoUrl)
+    }
+    val logoHost = remember(effectiveLogoUrl) {
+        effectiveLogoUrl?.let { runCatching { URI(it).host }.getOrNull() }
+    }
+    val headerTitle = remember(profile.organization) {
+        profile.organization.trim().ifBlank { "Cardora" }
+    }
+    val passAccent = profile.appearance.accent.accentColor(isDark = true)
+    val passOnAccent = profile.appearance.accent.onAccentColor(isDark = true)
+
     var showAdvancedDetails by rememberSaveable(showDeveloperDiagnostics) { mutableStateOf(false) }
     var showFullPreviewDialog by remember { mutableStateOf(false) }
     var showPassStatusDialog by remember { mutableStateOf(false) }
+    var showLogoEditorDialog by remember { mutableStateOf(false) }
+    var logoUrlDraft by remember(profile.id, effectiveLogoUrl) {
+        mutableStateOf(effectiveLogoUrl.orEmpty())
+    }
+    var previewLoadError by remember { mutableStateOf(false) }
 
     val openWalletIntent = remember(context) {
         context.packageManager.getLaunchIntentForPackage(GOOGLE_WALLET_PACKAGE)
@@ -158,12 +184,148 @@ fun WalletScreen(
                 WalletPassPreviewCard(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr
+                    isHostedQr = isHostedQr,
+                    logoUrl = effectiveLogoUrl
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showFullPreviewDialog = false }) {
                     Text("Close")
+                }
+            }
+        )
+    }
+
+    if (showLogoEditorDialog) {
+        val trimmedDraft = logoUrlDraft.trim()
+        val normalizedDraft = WalletPassPayloadBuilder.normalizeWalletLogoUrl(trimmedDraft)
+        val hasInvalidUrl = trimmedDraft.isNotEmpty() && normalizedDraft == null
+
+        AlertDialog(
+            onDismissRequest = { showLogoEditorDialog = false },
+            title = { Text("Wallet pass icon") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("wallet_logo_editor_dialog"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WalletPassLogoAvatar(
+                        cardTitle = headerTitle,
+                        logoUrl = normalizedDraft,
+                        accent = passAccent,
+                        onAccent = passOnAccent,
+                        size = 64.dp,
+                        imageTestTag = "wallet_logo_dialog_preview_image",
+                        defaultTestTag = "wallet_logo_dialog_preview_default",
+                        onPreviewLoadErrorChanged = { previewLoadError = it }
+                    )
+
+                    Text(
+                        text = if (normalizedDraft != null) "Custom logo preview" else "Default letter icon",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    OutlinedTextField(
+                        value = logoUrlDraft,
+                        onValueChange = {
+                            logoUrlDraft = it
+                            previewLoadError = false
+                        },
+                        label = { Text("Public HTTPS image URL") },
+                        placeholder = { Text("https://example.com/logo.png") },
+                        singleLine = true,
+                        isError = hasInvalidUrl,
+                        trailingIcon = {
+                            if (logoUrlDraft.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        logoUrlDraft = ""
+                                        previewLoadError = false
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Clear,
+                                        contentDescription = "Clear logo URL"
+                                    )
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("wallet_logo_url_input")
+                    )
+
+                    if (hasInvalidUrl) {
+                        Text(
+                            text = "Enter a valid public HTTPS image URL (e.g., https://example.com/logo.png).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("wallet_logo_url_error")
+                        )
+                    } else if (previewLoadError && normalizedDraft != null) {
+                        Text(
+                            text = "Preview could not be loaded. Make sure the URL points to a publicly accessible PNG or JPG image.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            text = "Google Wallet requires a publicly accessible HTTPS image URL (square PNG/JPG, 660×660 px recommended). Clear or remove to keep the default letter icon.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    if (profile.walletConfig.isIssued && issuanceMode == WalletIssuanceMode.NATIVE_ANDROID_SDK) {
+                        Text(
+                            text = "Note: Re-saving via the native Wallet flow may not replace an already-saved pass icon in place. If needed, remove the old pass in Google Wallet and add it again.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveWalletLogoUrl(normalizedDraft)
+                        showLogoEditorDialog = false
+                    },
+                    enabled = !hasInvalidUrl,
+                    modifier = Modifier.testTag("wallet_logo_save_button")
+                ) {
+                    Text(if (trimmedDraft.isEmpty()) "Use Default" else "Save")
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (effectiveLogoUrl != null) {
+                        TextButton(
+                            onClick = {
+                                logoUrlDraft = ""
+                                onSaveWalletLogoUrl(null)
+                                showLogoEditorDialog = false
+                            },
+                            modifier = Modifier.testTag("wallet_logo_dialog_remove_button")
+                        ) {
+                            Text("Remove")
+                        }
+                    }
+                    TextButton(
+                        onClick = { showLogoEditorDialog = false },
+                        modifier = Modifier.testTag("wallet_logo_cancel_button")
+                    ) {
+                        Text("Cancel")
+                    }
                 }
             }
         )
@@ -236,6 +398,7 @@ fun WalletScreen(
                     profile = profile,
                     qrPayload = qrPayload,
                     isHostedQr = isHostedQr,
+                    logoUrl = effectiveLogoUrl,
                     modifier = Modifier.testTag("wallet_pass_preview_card")
                 )
 
@@ -352,6 +515,115 @@ fun WalletScreen(
                                 },
                                 modifier = Modifier.testTag("wallet_open_app_action")
                             )
+                        }
+                    }
+                }
+
+                // 3b. Per-Profile Pass Icon Customization
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("wallet_pass_icon_card")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            WalletPassLogoAvatar(
+                                cardTitle = headerTitle,
+                                logoUrl = effectiveLogoUrl,
+                                accent = passAccent,
+                                onAccent = passOnAccent,
+                                size = 44.dp,
+                                imageTestTag = "wallet_icon_card_custom_logo",
+                                defaultTestTag = "wallet_icon_card_default_logo"
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Pass Icon",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (effectiveLogoUrl != null) {
+                                        if (!logoHost.isNullOrBlank()) {
+                                            "Custom HTTPS logo · $logoHost"
+                                        } else {
+                                            "Custom HTTPS logo configured"
+                                        }
+                                    } else {
+                                        "Default letter icon"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = if (effectiveLogoUrl != null && profile.walletConfig.isIssued && issuanceMode == WalletIssuanceMode.NATIVE_ANDROID_SDK) {
+                                "Applies to this card's Google Wallet pass. If an already-saved pass does not refresh its icon, remove it in Google Wallet and add it again."
+                            } else {
+                                "Optional public HTTPS image URL (square PNG/JPG) for this card's Google Wallet pass icon."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    logoUrlDraft = effectiveLogoUrl.orEmpty()
+                                    previewLoadError = false
+                                    showLogoEditorDialog = true
+                                },
+                                enabled = !isBusy,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("wallet_logo_change_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (effectiveLogoUrl != null) "Change Icon" else "Add Icon")
+                            }
+
+                            if (effectiveLogoUrl != null) {
+                                OutlinedButton(
+                                    onClick = { onSaveWalletLogoUrl(null) },
+                                    enabled = !isBusy,
+                                    modifier = Modifier.testTag("wallet_logo_remove_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Remove")
+                                }
+                            }
                         }
                     }
                 }
@@ -486,6 +758,11 @@ fun WalletScreen(
                                 TechnicalDetailRow(
                                     label = "QR payload format",
                                     value = if (isHostedQr) "Approved HTTPS Hosted URL" else "Compact vCard 3.0"
+                                )
+                                TechnicalDetailRow(
+                                    label = "Pass icon",
+                                    value = effectiveLogoUrl ?: "Default letter icon",
+                                    monospaced = effectiveLogoUrl != null
                                 )
                                 TechnicalDetailRow(
                                     label = "Issuance state",
