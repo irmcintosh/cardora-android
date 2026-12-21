@@ -51,6 +51,19 @@ object WalletPassPayloadBuilder {
     }
 
     /**
+     * Generates a new unique Google Wallet object suffix for a profile without changing the business card profile ID.
+     * Appends a timestamp suffix to force Google Wallet to treat the payload as a fresh GenericObject
+     * and fetch new custom assets (such as logoUrl) rather than reusing a server-cached object.
+     */
+    fun generateReissuedPassObjectId(profileId: String, timestampMs: Long = System.currentTimeMillis()): String {
+        val cleanProfileId = sanitizeIdentifier(profileId).replace("-", "")
+        val suffix = "_$timestampMs"
+        val maxBaseLen = (MAX_WALLET_ID_SUFFIX_LENGTH - suffix.length).coerceAtLeast(10)
+        val base = "cardora_pass_$cleanProfileId".take(maxBaseLen)
+        return "$base$suffix"
+    }
+
+    /**
      * Validates and normalizes an optional Google Wallet pass logo URL.
      * Google Wallet GenericObject.logo.sourceUri.uri requires a publicly accessible HTTPS URL.
      * Returns null if blank or invalid.
@@ -120,7 +133,8 @@ object WalletPassPayloadBuilder {
         classSuffix: String,
         issuerEmail: String = "",
         logoUrl: String = "",
-        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+        objectSuffixOverride: String? = null
     ): Result<BuiltPassPayload> = runCatching {
         val trimmedIssuerId = issuerId.trim()
         require(isValidIssuerId(trimmedIssuerId)) {
@@ -138,7 +152,11 @@ object WalletPassPayloadBuilder {
         }
 
         val normalizedClassSuffix = resolveClassSuffix(classSuffix)
-        val objectSuffix = resolveObjectSuffix(profile)
+        val objectSuffix = if (!objectSuffixOverride.isNullOrBlank()) {
+            sanitizeIdentifier(objectSuffixOverride).take(MAX_WALLET_ID_SUFFIX_LENGTH)
+        } else {
+            resolveObjectSuffix(profile)
+        }
         val fullClassId = "$trimmedIssuerId.$normalizedClassSuffix"
         val fullObjectId = "$trimmedIssuerId.$objectSuffix"
 

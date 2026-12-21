@@ -173,7 +173,8 @@ class GoogleWalletService(
 
     fun buildUnsignedSavePassesJson(
         profile: BusinessCardProfile,
-        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+        passObjectIdOverride: String? = null
     ): Result<Pair<String, String>> =
         WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
             profile = profile,
@@ -181,12 +182,14 @@ class GoogleWalletService(
             classSuffix = classSuffix,
             issuerEmail = config.issuerEmail,
             logoUrl = logoUrl,
-            nowEpochSeconds = nowEpochSeconds
+            nowEpochSeconds = nowEpochSeconds,
+            objectSuffixOverride = passObjectIdOverride
         ).map { built -> built.unsignedJson to built.objectSuffix }
 
     suspend fun requestWalletPass(
         profile: BusinessCardProfile,
-        isUpdate: Boolean
+        isUpdate: Boolean,
+        passObjectIdOverride: String? = null
     ): WalletOperationResult {
         if (isInvalidIssuerIdConfigured && issuanceMode == WalletIssuanceMode.UNCONFIGURED) {
             return WalletOperationResult.Error(
@@ -212,7 +215,7 @@ class GoogleWalletService(
             )
         }
 
-        return prepareNativeSdkSave(profile, isUpdate)
+        return prepareNativeSdkSave(profile, isUpdate, passObjectIdOverride)
     }
 
     /**
@@ -229,14 +232,16 @@ class GoogleWalletService(
 
     private fun prepareNativeSdkSave(
         profile: BusinessCardProfile,
-        isUpdate: Boolean
+        isUpdate: Boolean,
+        passObjectIdOverride: String? = null
     ): WalletOperationResult {
         return WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
             profile = profile,
             issuerId = issuerId,
             classSuffix = classSuffix,
             issuerEmail = config.issuerEmail,
-            logoUrl = logoUrl
+            logoUrl = logoUrl,
+            objectSuffixOverride = passObjectIdOverride
         ).fold(
             onSuccess = { built ->
                 WalletOperationResult.LaunchSaveFlow(

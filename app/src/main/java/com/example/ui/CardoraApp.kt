@@ -610,6 +610,9 @@ fun CardoraApp(
                                 onUpdateWalletPass = {
                                     viewModel.requestAddOrUpdateWalletPass(target.id, isUpdate = true)
                                 },
+                                onReissueWalletPass = {
+                                    viewModel.requestReissueWalletPass(target.id)
+                                },
                                 onNavigateBack = { navController.popBackStack() },
                                 issuanceMode = viewModel.googleWalletService.issuanceMode,
                                 isInvalidIssuerIdConfigured = viewModel.googleWalletService.isInvalidIssuerIdConfigured,

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
@@ -98,6 +99,7 @@ fun WalletScreen(
     onAddToWallet: () -> Unit,
     onUpdateWalletPass: () -> Unit,
     onNavigateBack: () -> Unit,
+    onReissueWalletPass: () -> Unit = {},
     issuanceMode: WalletIssuanceMode = if (isLiveIssuanceConfigured) {
         WalletIssuanceMode.NATIVE_ANDROID_SDK
     } else {
@@ -129,6 +131,7 @@ fun WalletScreen(
     var showFullPreviewDialog by remember { mutableStateOf(false) }
     var showPassStatusDialog by remember { mutableStateOf(false) }
     var showLogoEditorDialog by remember { mutableStateOf(false) }
+    var showReissueConfirmDialog by remember { mutableStateOf(false) }
     var logoUrlDraft by remember(profile.id, effectiveLogoUrl) {
         mutableStateOf(effectiveLogoUrl.orEmpty())
     }
@@ -271,7 +274,7 @@ fun WalletScreen(
 
                     if (profile.walletConfig.isIssued && issuanceMode == WalletIssuanceMode.NATIVE_ANDROID_SDK) {
                         Text(
-                            text = "Note: Re-saving via the native Wallet flow may not replace an already-saved pass icon in place. If needed, remove the old pass in Google Wallet and add it again.",
+                            text = "Note: Google Wallet caches pass icons under existing pass IDs. After saving a new icon, use the \"Reissue Pass\" option below to generate a fresh pass with your new icon.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth()
@@ -348,6 +351,78 @@ fun WalletScreen(
                     Text("Close")
                 }
             }
+        )
+    }
+
+    if (showReissueConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showReissueConfirmDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.RestartAlt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = "Reissue Google Wallet Pass",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Reissuing generates a fresh pass with a new unique pass ID. This ensures your latest logo, contact details, and card appearance are created afresh on Google's servers.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Important: Before saving the new pass, please open Google Wallet and delete the existing pass for this card to avoid duplicates on your device.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showReissueConfirmDialog = false
+                        onReissueWalletPass()
+                    },
+                    modifier = Modifier.testTag("wallet_confirm_reissue_button")
+                ) {
+                    Text("Reissue Pass")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showReissueConfirmDialog = false },
+                    modifier = Modifier.testTag("wallet_cancel_reissue_button")
+                ) {
+                    Text("Cancel")
+                }
+            },
+            modifier = Modifier.testTag("wallet_reissue_dialog")
         )
     }
 
@@ -474,6 +549,17 @@ fun WalletScreen(
                             onClick = onUpdateWalletPass,
                             modifier = Modifier.testTag("update_google_wallet_button")
                         )
+                        if (profile.walletConfig.isIssued) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            WalletActionRow(
+                                icon = Icons.Outlined.RestartAlt,
+                                title = "Reissue Pass",
+                                subtitle = "Generate a fresh pass ID to refresh logo and details",
+                                enabled = !isBusy,
+                                onClick = { showReissueConfirmDialog = true },
+                                modifier = Modifier.testTag("wallet_reissue_pass_action")
+                            )
+                        }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         WalletActionRow(
                             icon = Icons.Outlined.Info,

@@ -3,6 +3,9 @@ package com.example
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,9 +16,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.CardoraDatabase
 import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
+import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
 import com.example.data.remote.WalletActivityResult
 import com.example.data.remote.WalletIssuanceMode
@@ -34,6 +40,7 @@ import com.example.model.HostedProfileConfig
 import com.example.model.PhoneEntry
 import com.example.model.WalletPassConfig
 import com.example.model.WebsiteEntry
+import com.example.ui.CardoraViewModel
 import com.example.ui.screens.AboutCardoraScreen
 import com.example.ui.screens.HelpFaqScreen
 import com.example.ui.screens.SettingsScreen
@@ -43,6 +50,8 @@ import com.example.ui.theme.CardoraTheme
 import com.example.wallet.AppSigningCertificateInspector
 import com.example.wallet.WalletPassPayloadBuilder
 import com.google.android.gms.pay.PayClient
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -790,5 +799,212 @@ class GoogleWalletIntegrationTest {
         composeRule.onNodeWithTag("help_category_hosted_cards").assertDoesNotExist()
         composeRule.onNodeWithText("Hosted business cards").assertDoesNotExist()
         composeRule.onNodeWithTag("help_category_google_wallet").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun generateReissuedPassObjectId_producesUniqueValidSuffixWithoutChangingProfileId() {
+        val profileId = "prof-esri"
+        val id1 = WalletPassPayloadBuilder.generateReissuedPassObjectId(profileId, timestampMs = 1771560000000L)
+        val id2 = WalletPassPayloadBuilder.generateReissuedPassObjectId(profileId, timestampMs = 1771560001000L)
+
+        assertNotEquals(id1, id2)
+        assertTrue("Expected to start with cardora_pass_profesri, got: $id1", id1.startsWith("cardora_pass_profesri"))
+        assertTrue("Expected length <= 64, was: ${id1.length}", id1.length <= 64)
+        assertTrue("Expected length <= 64, was: ${id2.length}", id2.length <= 64)
+        assertTrue("Expected safe chars, was: $id1", id1.matches(Regex("^[A-Za-z0-9._-]+$")))
+    }
+
+    @Test
+    fun buildUnsignedSavePassesPayload_withObjectSuffixOverride_usesProvidedSuffix() {
+        val profile = sampleProfile(id = "esri-card", logoUrl = "https://example.com/logo.png")
+        val customSuffix = "cardora_pass_esri_reissued_99999"
+
+        val built = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
+            profile = profile,
+            issuerId = "3388000000023275160",
+            classSuffix = "cardora_business_card",
+            objectSuffixOverride = customSuffix
+        ).getOrThrow()
+
+        assertEquals(customSuffix, built.objectSuffix)
+        assertEquals("3388000000023275160.$customSuffix", built.fullObjectId)
+        assertTrue(built.unsignedJson.contains("3388000000023275160.$customSuffix"))
+        assertEquals("https://example.com/logo.png", built.logoUrl)
+        assertTrue(built.unsignedJson.contains("example.com"))
+    }
+
+    @Test
+    fun reissuePass_uiRowVisibleOnlyForIssuedProfilesAndTriggersConfirmationDialog() {
+        val unissuedProfile = sampleProfile(id = "p-unissued")
+        val issuedProfile = sampleProfile(id = "p-issued").copy(
+            walletConfig = WalletPassConfig(isIssued = true, passObjectId = "cardora_pass_initial")
+        )
+
+        var currentProfile by mutableStateOf(unissuedProfile)
+        var reissueInvoked = false
+
+        composeRule.setContent {
+            CardoraTheme {
+                WalletScreen(
+                    profile = currentProfile,
+                    qrPayload = "BEGIN:VCARD\nVERSION:3.0\nFN:Elena Vance\nEND:VCARD",
+                    isLiveIssuanceConfigured = true,
+                    walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
+                    isBusy = false,
+                    onAddToWallet = {},
+                    onUpdateWalletPass = {},
+                    onReissueWalletPass = { reissueInvoked = true },
+                    onNavigateBack = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // Unissued profile: Reissue Pass row does NOT appear
+        composeRule.onNodeWithTag("wallet_reissue_pass_action").assertDoesNotExist()
+
+        // Issued profile: Reissue Pass row appears
+        currentProfile = issuedProfile
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("wallet_reissue_pass_action").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Reissue Pass").performScrollTo().assertIsDisplayed()
+
+        // Clicking Reissue Pass opens the confirmation dialog explaining the requirement to delete the old pass
+        composeRule.onNodeWithTag("wallet_reissue_pass_action").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("wallet_reissue_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Reissue Google Wallet Pass").assertIsDisplayed()
+        composeRule.onNodeWithText("Important: Before saving the new pass, please open Google Wallet and delete the existing pass for this card to avoid duplicates on your device.").assertIsDisplayed()
+
+        // Canceling dismisses dialog without invoking reissue
+        composeRule.onNodeWithTag("wallet_cancel_reissue_button").performClick()
+        composeRule.waitForIdle()
+        assertFalse(reissueInvoked)
+        composeRule.onNodeWithTag("wallet_reissue_dialog").assertDoesNotExist()
+
+        // Reopen dialog and confirm
+        composeRule.onNodeWithTag("wallet_reissue_pass_action").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wallet_confirm_reissue_button").performClick()
+        composeRule.waitForIdle()
+        assertTrue(reissueInvoked)
+    }
+
+    @Test
+    fun viewModel_reissueFlowPersistsNewObjectIdOnlyUponSuccessfulSave() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(context, CardoraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val prefs = PreferencesStore(context)
+            val imageStorage = ImageStorageManager(context)
+            val repository = ProfileRepository(context, db.cardProfileDao(), prefs, imageStorage)
+
+            val serviceConfig = WalletServiceConfig(
+                issuerId = "3388000000023275160",
+                classSuffix = "cardora_business_card"
+            )
+            val service = GoogleWalletService(
+                context = context,
+                config = serviceConfig,
+                networkAvailabilityProvider = { true }
+            )
+            val viewModel = CardoraViewModel(
+                repository = repository,
+                backupManager = BackupManager(imageStorage),
+                googleWalletService = service
+            )
+
+            val initialProfile = sampleProfile(id = "esri-card").copy(
+                walletConfig = WalletPassConfig(
+                    isIssued = true,
+                    passObjectId = "cardora_pass_initial_id",
+                    logoUrl = "https://example.com/logo.png"
+                )
+            )
+            repository.saveProfile(initialProfile, makePrimaryIfFirst = true)
+
+            val collectJob = backgroundScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+                viewModel.uiState.collect()
+            }
+
+            // Wait for profile to load into ViewModel state
+            val deadline = System.currentTimeMillis() + 5000
+            while (viewModel.getProfileById(initialProfile.id) == null && System.currentTimeMillis() < deadline) {
+                composeRule.waitForIdle()
+                Thread.sleep(50)
+            }
+            val loadedProfile = viewModel.getProfileById(initialProfile.id)
+            assertTrue("Expected profile loaded in viewModel, but got null. uiState.profiles=${viewModel.uiState.value.profiles.map { it.id }}", loadedProfile != null)
+
+            // Trigger Reissue Pass
+            viewModel.requestReissueWalletPass(initialProfile.id)
+            val saveDeadline = System.currentTimeMillis() + 5000
+            while (viewModel.pendingWalletSave.value == null && System.currentTimeMillis() < saveDeadline) {
+                composeRule.waitForIdle()
+                Thread.sleep(50)
+            }
+
+            // Verify a pending save was prepared with a new unique object ID
+            val pendingSave = viewModel.pendingWalletSave.value
+            assertTrue("Expected pending save, status=${viewModel.uiState.value.statusBanner?.text}", pendingSave != null)
+            val newPassObjectId = pendingSave!!.passObjectId
+            assertNotEquals("cardora_pass_initial_id", newPassObjectId)
+            assertTrue(newPassObjectId.startsWith("cardora_pass_esricard"))
+
+            // Verify that the repository has NOT changed the object ID yet (preserved on failure/cancel)
+            val currentBeforeSuccess = db.cardProfileDao().getById(initialProfile.id)!!.toDomain()!!
+            assertEquals("cardora_pass_initial_id", currentBeforeSuccess.walletConfig.passObjectId)
+
+            // Simulate user cancellation: state is cleared, previous object ID retained
+            viewModel.onWalletSaveFlowCompleted()
+            assertNull(viewModel.pendingWalletSave.value)
+            val currentAfterCancel = db.cardProfileDao().getById(initialProfile.id)!!.toDomain()!!
+            assertEquals("cardora_pass_initial_id", currentAfterCancel.walletConfig.passObjectId)
+
+            // Now simulate successful save: markWalletPassSaved is called with the new object ID
+            viewModel.markWalletPassSaved(
+                profileId = initialProfile.id,
+                passObjectId = newPassObjectId,
+                isUpdate = false
+            )
+            val updateDeadline = System.currentTimeMillis() + 5000
+            while (db.cardProfileDao().getById(initialProfile.id)!!.toDomain()!!.walletConfig.passObjectId != newPassObjectId
+                && System.currentTimeMillis() < updateDeadline
+            ) {
+                composeRule.waitForIdle()
+                Thread.sleep(50)
+            }
+
+            val currentAfterSuccess = db.cardProfileDao().getById(initialProfile.id)!!.toDomain()!!
+            assertEquals(newPassObjectId, currentAfterSuccess.walletConfig.passObjectId)
+            assertTrue(currentAfterSuccess.walletConfig.isIssued)
+
+            // Wait for ViewModel uiState to reflect the persisted updated passObjectId
+            val vmSyncDeadline = System.currentTimeMillis() + 5000
+            while (viewModel.getProfileById(initialProfile.id)?.walletConfig?.passObjectId != newPassObjectId
+                && System.currentTimeMillis() < vmSyncDeadline
+            ) {
+                composeRule.waitForIdle()
+                Thread.sleep(50)
+            }
+            assertEquals(newPassObjectId, viewModel.getProfileById(initialProfile.id)?.walletConfig?.passObjectId)
+
+            // Subsequent ordinary updates keep this new object ID without reissuing
+            viewModel.requestAddOrUpdateWalletPass(initialProfile.id, isUpdate = true)
+            val subDeadline = System.currentTimeMillis() + 5000
+            while (viewModel.pendingWalletSave.value == null && System.currentTimeMillis() < subDeadline) {
+                composeRule.waitForIdle()
+                Thread.sleep(50)
+            }
+            val subsequentSave = viewModel.pendingWalletSave.value
+            assertEquals(newPassObjectId, subsequentSave!!.passObjectId)
+
+            collectJob.cancel()
+        } finally {
+            db.close()
+        }
     }
 }

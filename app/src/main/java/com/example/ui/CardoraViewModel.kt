@@ -380,7 +380,11 @@ class CardoraViewModel(
         }
     }
 
-    fun requestAddOrUpdateWalletPass(profileId: String, isUpdate: Boolean) {
+    fun requestAddOrUpdateWalletPass(
+        profileId: String,
+        isUpdate: Boolean,
+        passObjectIdOverride: String? = null
+    ) {
         if (_isBusy.value || _isWalletSaveInFlight.value || _pendingWalletSave.value != null) {
             return
         }
@@ -397,7 +401,7 @@ class CardoraViewModel(
         viewModelScope.launch {
             _isBusy.value = true
             try {
-                when (val result = googleWalletService.requestWalletPass(profile, isUpdate)) {
+                when (val result = googleWalletService.requestWalletPass(profile, isUpdate, passObjectIdOverride)) {
                     is WalletOperationResult.LaunchSaveFlow -> {
                         _isWalletSaveInFlight.value = true
                         _pendingWalletSave.value = result
@@ -413,6 +417,21 @@ class CardoraViewModel(
                 _isBusy.value = false
             }
         }
+    }
+
+    /**
+     * Reissues a Google Wallet pass by generating a brand new unique object ID for this profile.
+     * Google Wallet will treat it as a fresh GenericObject and fetch new assets (such as logoUrl).
+     * The new object ID is only persisted after the save flow successfully completes in markWalletPassSaved.
+     */
+    fun requestReissueWalletPass(profileId: String) {
+        val profile = getProfileById(profileId) ?: return
+        val newObjectId = WalletPassPayloadBuilder.generateReissuedPassObjectId(profile.id)
+        requestAddOrUpdateWalletPass(
+            profileId = profileId,
+            isUpdate = false,
+            passObjectIdOverride = newObjectId
+        )
     }
 
     fun consumePendingWalletSave() {
@@ -432,6 +451,7 @@ class CardoraViewModel(
         onWalletSaveFlowCompleted()
         val profile = getProfileById(profileId) ?: return
         val wasIssued = profile.walletConfig.isIssued
+        val isReissued = passObjectId != profile.walletConfig.passObjectId && profile.walletConfig.passObjectId.isNotBlank()
         viewModelScope.launch {
             repository.updateWalletConfig(
                 profileId,
@@ -442,10 +462,10 @@ class CardoraViewModel(
                 )
             )
             showMessage(
-                if (isUpdate || wasIssued) {
-                    "Google Wallet pass updated."
-                } else {
-                    "Business card added to Google Wallet."
+                when {
+                    isReissued -> "Google Wallet pass reissued with new ID."
+                    isUpdate || wasIssued -> "Google Wallet pass updated."
+                    else -> "Business card added to Google Wallet."
                 }
             )
         }
