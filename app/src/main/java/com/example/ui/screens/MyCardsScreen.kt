@@ -1091,7 +1091,7 @@ private fun MyCardsActionSheetContent(
         )
         WalletSheetActionRow(
             icon = Icons.Outlined.Wallet,
-            label = "Add to Google Wallet",
+            label = if (profile.walletConfig.isIssued) "Manage Google Wallet" else "Add to Google Wallet",
             onClick = onAddToGoogleWallet,
             testTag = "wallet_sheet_google_wallet"
         )

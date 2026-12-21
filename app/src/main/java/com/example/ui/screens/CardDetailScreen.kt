@@ -365,7 +365,7 @@ private fun CardDetailActionsSheetContent(
         )
         CardDetailSheetRow(
             icon = Icons.Outlined.Wallet,
-            label = "Add to Google Wallet",
+            label = if (profile.walletConfig.isIssued) "Manage Google Wallet" else "Add to Google Wallet",
             onClick = onAddToGoogleWallet,
             testTag = "card_detail_sheet_wallet"
         )

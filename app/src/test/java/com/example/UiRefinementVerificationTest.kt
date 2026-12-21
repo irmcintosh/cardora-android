@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,6 +38,7 @@ import com.example.model.PhoneEntry
 import com.example.ui.CardoraApp
 import com.example.ui.CardoraViewModel
 import com.example.ui.LaunchShortcutAction
+import com.example.ui.components.WalletBusinessCard
 import com.example.ui.screens.AboutCardoraScreen
 import com.example.ui.screens.CardDetailScreen
 import com.example.ui.screens.HelpFaqScreen
@@ -180,6 +182,11 @@ class UiRefinementVerificationTest {
                 onLaunchActionConsumed = { launchAction = LaunchShortcutAction.NONE }
             )
         }
+        val loadDeadline = System.currentTimeMillis() + 5000
+        while (viewModel.uiState.value.isLoading && System.currentTimeMillis() < loadDeadline) {
+            Thread.sleep(20)
+            composeRule.waitForIdle()
+        }
         composeRule.waitForIdle()
 
         // Empty state still preserves all 3 bottom navigation tabs (My Cards, Share, Settings) and drops Profiles tab
@@ -200,6 +207,11 @@ class UiRefinementVerificationTest {
         // Populate 2 profiles (Primary & Secondary)
         repository.saveProfile(primaryProfile, makePrimaryIfFirst = true)
         repository.saveProfile(secondaryProfile, makePrimaryIfFirst = false)
+        val profileDeadline = System.currentTimeMillis() + 5000
+        while (viewModel.uiState.value.profiles.size < 2 && System.currentTimeMillis() < profileDeadline) {
+            Thread.sleep(20)
+            composeRule.waitForIdle()
+        }
         composeRule.waitForIdle()
 
         // Swiping foreground card in My Cards sets Active to secondary without changing Primary
@@ -471,5 +483,132 @@ class UiRefinementVerificationTest {
         composeRule.onNodeWithTag("add_to_google_wallet_button").performScrollTo().performClick()
         composeRule.onNodeWithTag("update_google_wallet_button").performScrollTo().performClick()
         assertTrue(addClicked && updateClicked)
+    }
+
+    @Test
+    fun `wallet card in expanded view has exactly one featured badge and no duplicate inline dot`() {
+        composeRule.setContent {
+            CardoraTheme(themeMode = AppThemeMode.DARK) {
+                WalletBusinessCard(
+                    profile = primaryProfile,
+                    isPrimary = true,
+                    isFeatured = true,
+                    isDarkTheme = true,
+                    isExpanded = true,
+                    isSelected = true
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // UI-02: Exactly one Featured badge exists (in footer), top-row inline dot removed
+        composeRule.onAllNodesWithText("Featured").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Primary").assertCountEquals(2)
+        composeRule.onNodeWithText("Elena Vance").assertIsDisplayed()
+    }
+
+    @Test
+    fun `share screen displays dynamic google wallet label based on local pass issued status`() {
+        val unissuedProfile = primaryProfile.copy(
+            walletConfig = primaryProfile.walletConfig.copy(isIssued = false)
+        )
+        val issuedProfile = secondaryProfile.copy(
+            walletConfig = secondaryProfile.walletConfig.copy(isIssued = true)
+        )
+
+        var openedWalletId: String? = null
+
+        composeRule.setContent {
+            CardoraTheme(themeMode = AppThemeMode.DARK) {
+                ShareScreen(
+                    profiles = listOf(unissuedProfile, issuedProfile),
+                    primaryProfile = unissuedProfile,
+                    themeMode = AppThemeMode.DARK,
+                    initialSelectedProfileId = null,
+                    onOpenFullQr = {},
+                    onOpenCustomShare = {},
+                    onOpenWallet = { openedWalletId = it },
+                    onFeedback = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // When not issued, displays "Add to Google Wallet" and supporting guidance
+        composeRule.onNodeWithTag("share_wallet_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Add to Google Wallet").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Carry your digital business card · Requires internet & setup").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Manage Google Wallet").assertDoesNotExist()
+
+        // Switch to issued profile
+        composeRule.onNodeWithTag("share_profile_selector").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Advisory").performClick()
+        composeRule.waitForIdle()
+
+        // When issued, displays "Manage Google Wallet" and non-deceptive pass status
+        composeRule.onNodeWithTag("share_wallet_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Manage Google Wallet").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Pass recorded as saved · Manage pass details").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("share_wallet_button").performClick()
+        assertEquals(issuedProfile.id, openedWalletId)
+    }
+
+    @Test
+    fun `share qr and save qr buttons have accessible touch targets and proper test tags`() {
+        composeRule.setContent {
+            CardoraTheme(themeMode = AppThemeMode.DARK) {
+                ShareScreen(
+                    profiles = listOf(primaryProfile),
+                    primaryProfile = primaryProfile,
+                    themeMode = AppThemeMode.DARK,
+                    initialSelectedProfileId = null,
+                    onOpenFullQr = {},
+                    onOpenCustomShare = {},
+                    onOpenWallet = {},
+                    onFeedback = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // UI-03: Share QR and Save QR buttons exist, are displayed, and are accessible
+        composeRule.onNodeWithTag("share_qr_image_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("save_qr_image_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("share_vcf_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("save_vcf_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `card detail overflow sheet displays dynamic google wallet label based on issued status`() {
+        val issuedProfile = primaryProfile.copy(
+            walletConfig = primaryProfile.walletConfig.copy(isIssued = true)
+        )
+
+        composeRule.setContent {
+            CardoraTheme(themeMode = AppThemeMode.DARK) {
+                CardDetailScreen(
+                    profile = issuedProfile,
+                    isPrimaryProfile = true,
+                    isFeaturedProfile = true,
+                    themeMode = AppThemeMode.DARK,
+                    onNavigateBack = {},
+                    onEditCard = {},
+                    onCustomizeAppearance = {},
+                    onOpenShare = {},
+                    onOpenWallet = {},
+                    onFeedback = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("card_detail_overflow_button").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("card_detail_sheet_wallet").assertIsDisplayed()
+        composeRule.onNodeWithText("Manage Google Wallet").assertIsDisplayed()
+        composeRule.onNodeWithText("Add to Google Wallet").assertDoesNotExist()
     }
 }

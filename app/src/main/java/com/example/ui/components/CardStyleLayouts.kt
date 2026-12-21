@@ -33,8 +33,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -835,6 +837,11 @@ internal fun HorizonCardLayout(
 ) {
     val isPreview = renderMode == CardRenderMode.PREVIEW
     val heroHeight = if (isPreview) 154.dp else 206.dp
+    val horizonTextShadow = Shadow(
+        color = Color(0xCC000000),
+        offset = Offset(0f, 1.2f),
+        blurRadius = 3.5f
+    )
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -861,9 +868,9 @@ internal fun HorizonCardLayout(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0x280B1220),
-                                    Color(0x820B1220),
-                                    Color(0xF00B1220)
+                                    Color(0x200B1220),
+                                    Color(0x950B1220),
+                                    Color(0xF80B1220)
                                 )
                             )
                         )
@@ -898,15 +905,21 @@ internal fun HorizonCardLayout(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = profile.fullName.ifBlank { profile.effectiveLabel },
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFFF1F5F9),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                shadow = horizonTextShadow
+                            ),
+                            color = Color(0xFFF8FAFC),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         if (profile.title.isNotBlank()) {
                             Text(
                                 text = profile.title,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    shadow = horizonTextShadow
+                                ),
                                 color = accent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -915,8 +928,10 @@ internal fun HorizonCardLayout(
                         if (profile.organizationLine.isNotBlank()) {
                             Text(
                                 text = profile.organizationLine,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFCBD5E1),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    shadow = horizonTextShadow
+                                ),
+                                color = Color(0xFFE2E8F0),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -106,7 +107,7 @@ fun WalletBusinessCard(
     }
 
     val primaryTextColor = if (usesDarkFace) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-    val secondaryTextColor = if (usesDarkFace) Color(0xFFCBD5E1) else Color(0xFF475569)
+    val secondaryTextColor = if (usesDarkFace) Color(0xFFE2E8F0) else Color(0xFF475569)
     val effectiveAccent = if (usesDarkFace) accentDark else accentLight
     val effectiveAccentBg = if (usesDarkFace) {
         profile.appearance.accent.accentContainer(isDark = true)
@@ -114,6 +115,15 @@ fun WalletBusinessCard(
         profile.appearance.accent.accentContainer(isDark = false)
     }
     val featuredBadgeColor = if (usesDarkFace) Color(0xFF4ADE80) else Color(0xFF059669)
+
+    // Contrast shadow protecting text readability over light, dark, and complex cover images
+    val textContrastShadow = if (hasCover) {
+        Shadow(
+            color = Color(0xCC000000),
+            offset = Offset(0f, 1.2f),
+            blurRadius = 3f
+        )
+    } else null
 
     val borderColor = when {
         isSelected -> effectiveAccent.copy(alpha = 0.78f)
@@ -196,16 +206,21 @@ fun WalletBusinessCard(
                 ) {
                     val topPillLabel = profile.organization.ifBlank { profile.effectiveLabel }
                     val topPillBg = when {
-                        hasCover || usesDarkFace -> Color(0x990A1220)
+                        hasCover -> Color(0xBF0A1220)
+                        usesDarkFace -> Color(0x990A1220)
                         else -> Color(0xFFE2E8F0).copy(alpha = 0.90f)
+                    }
+                    val topPillBorder = if (hasCover) {
+                        Color.White.copy(alpha = 0.25f)
+                    } else if (usesDarkFace) {
+                        Color.White.copy(alpha = 0.16f)
+                    } else {
+                        Color(0xFFCBD5E1)
                     }
                     Surface(
                         shape = CircleShape,
                         color = topPillBg,
-                        border = BorderStroke(
-                            0.75.dp,
-                            if (usesDarkFace) Color.White.copy(alpha = 0.16f) else Color(0xFFCBD5E1)
-                        ),
+                        border = BorderStroke(0.75.dp, topPillBorder),
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
@@ -213,7 +228,8 @@ fun WalletBusinessCard(
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = PlusJakartaSans,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.5.sp
+                                fontSize = 12.5.sp,
+                                shadow = textContrastShadow
                             ),
                             color = primaryTextColor,
                             maxLines = 1,
@@ -227,13 +243,6 @@ fun WalletBusinessCard(
                             WalletInlineStatusDot(
                                 label = "Primary",
                                 accent = effectiveAccent,
-                                usesDarkFace = usesDarkFace
-                            )
-                        }
-                        if (isFeatured) {
-                            WalletInlineStatusDot(
-                                label = "Featured",
-                                accent = featuredBadgeColor,
                                 usesDarkFace = usesDarkFace
                             )
                         }
@@ -279,7 +288,8 @@ fun WalletBusinessCard(
                                 } else {
                                     21.sp
                                 },
-                                lineHeight = 25.sp
+                                lineHeight = 25.sp,
+                                shadow = textContrastShadow
                             ),
                             color = primaryTextColor,
                             maxLines = 1,
@@ -292,7 +302,8 @@ fun WalletBusinessCard(
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = PlusJakartaSans,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
+                                    shadow = textContrastShadow
                                 ),
                                 color = effectiveAccent,
                                 maxLines = 1,
@@ -312,7 +323,9 @@ fun WalletBusinessCard(
                                 text = subOrg,
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = PlusJakartaSans,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    fontWeight = if (hasCover) FontWeight.Medium else FontWeight.Normal,
+                                    shadow = textContrastShadow
                                 ),
                                 color = secondaryTextColor,
                                 maxLines = 1,
@@ -461,10 +474,11 @@ private fun WalletCardArtworkLayer(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color(0x140A1220),
-                        0.40f to Color(0x980B1324),
-                        0.72f to Color(0xE80C1528),
-                        1.0f to Color(0xFA0C1528)
+                        0.0f to Color(0x280B1324),
+                        0.25f to Color(0x550B1324),
+                        0.48f to Color(0xB80C1528),
+                        0.72f to Color(0xEE0C1528),
+                        1.0f to Color(0xFC0C1528)
                     )
                 )
         )
