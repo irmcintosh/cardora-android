@@ -1,0 +1,38 @@
+# Cardora project tracker
+
+Baseline: v5.0 | 2026-12-21 | Personal use, English-only, local-first.
+
+This is the repository development record. The Drive workbook is a companion dashboard; synchronization is manual. IDs below are repository identifiers, not verified workbook IDs. Proposed and deferred work is not implementation authorization. Approved scope removal is not completion. No release version is assigned; AI Studio manages versions.
+
+## Next work
+WAL-01, HOST-01, UI-01, UI-02, UI-03, UI-04, QA-01, in that proposed order. Confirm implementation scope one task at a time. If logo hosting is a blocker, report it rather than introduce infrastructure.
+
+| ID | Task | Priority | Status | Acceptance / next action |
+|---|---|---|---|---|
+| WAL-01 | Custom profile-specific Wallet logo | High | Approved direction | Verify supported image source and existing-pass update behavior; no mandatory hosting |
+| HOST-01 | Remove Hosted Business Card | High | Approved | Remove UI and unused dependencies after audit; preserve native Wallet and old backups |
+| UI-01 | Improve cover text contrast | High | Proposed | Readable text over light and dark covers |
+| UI-02 | Remove duplicate Featured badge | Medium | Proposed | One clear Featured indicator in expanded view |
+| UI-03 | Improve Share QR / Save QR contrast | Medium | Proposed | Enabled controls visibly actionable |
+| UI-04 | Dynamic Wallet action label | Medium | Proposed | Distinguish add from manage without claiming remote state |
+| QA-01 | Release regression testing | High | Proposed | Pass applicable test plan and owner acceptance |
+| DOC-01 | External privacy policy | High | Proposed | Match actual behavior and applicable distribution requirements |
+| BAK-01 | Backup export version metadata | Medium | Proposed | Use actual build version; preserve old checksum parsing |
+| DOC-02 | Refresh in-app help | Medium | Proposed | Accurate Featured, backup and Wallet guidance |
+| BAK-02 | Bound backup restore input | Medium | Proposed | Reject oversized input safely; preserve valid backups |
+| DOC-03 | Privacy disclosures | High | Proposed | Distinguish local, native Wallet and legacy online behavior |
+| DOC-04 | GitHub README refresh | Medium | Documentation updated | Baseline corrected; revisit after hosted removal |
+| DEV-01 | Developer mode tap timeout | Low | Optional | Seven consecutive taps within reasonable interval |
+| FUT-01 | NFC tag sharing | High | Deferred | Assess feasibility before implementation |
+| FUT-02 | Business card image export | High | Deferred | Readable high-resolution output |
+| FUT-03 | Encrypted backups | Medium | Deferred | Assess recovery and compatibility |
+| FUT-04 | Regional formatting | Unassigned | Deferred | Await owner decision; no multilingual expansion |
+| FUT-05 | Accessibility refinements | Unassigned | Deferred | Await owner decision; preserve baseline accessibility |
+| EXT-01 | Wallet publishing access | High | In review (last reported) | Verify approval and test label on device |
+| REM-01 | Report an Issue link | — | Removed from scope | No in-app support portal |
+| REM-02 | Developer website link | — | Removed from scope | No in-app developer website navigation |
+| REM-03 | Biometric app lock | — | Removed from scope | No additional authentication layer |
+| REM-04 | Multilingual support | — | Removed from scope | English-only |
+
+## Baseline evidence
+Owner confirmed Featured browsing behavior and published native Wallet issuance. Backup Featured persistence and developer-mode implementation were reviewed in source; full physical regression remains outstanding. No tests were run during this documentation update. See [test plan](TEST_PLAN.md).

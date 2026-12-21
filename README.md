@@ -2,7 +2,7 @@
 
 **Tagline:** Your identity. Wherever you go.
 
-Cardora is a native Android application built with **Kotlin**, **Jetpack Compose**, and **Material Design 3** for creating, personalizing, managing, and sharing multiple professional digital business cards—offline by default, with optional Hosted Business Cards and Google Wallet Generic Pass integration.
+Cardora is a native Android application built with **Kotlin**, **Jetpack Compose**, and **Material Design 3** for creating, personalizing, managing, and sharing multiple professional digital business cards—for personal use, English-only and offline by default, with optional native Google Wallet Generic Pass integration. Hosted Business Card functionality is still present in v5.0 but approved for removal.
 
 ## Architecture Overview
 
@@ -17,8 +17,8 @@ Cardora is a native Android application built with **Kotlin**, **Jetpack Compose
 | **Android Home Integration** | `com.example.widget` | Resizable 3×1 `CardoraWidgetProvider` (compact/standard/expanded, dark & light, representative preview) + `Show My QR Code` launcher shortcut (`shortcuts.xml`) |
 
 ## Offline vs. Connected Capabilities
-- **100% Offline (No account required):** First-time onboarding, multiple profiles, independent Active vs. Primary cards, profile photo & cover image selection from Photos, cloud/device Browse files, or Camera capture with crop & EXIF handling, all 7 card styles, 12 accent presets, Light/Dark/System themes, Full Contact QR, Custom Share two-step workflow, `.vcf` share/download, QR PNG gallery export, versioned Backup & Restore with SHA-256 validation, home screen widget, and launcher shortcut.
-- **Requires Internet & Optional Backend:** Hosted Business Card publishing/updating/unpublishing and live Google Wallet Generic Pass issuance/updating. See `backend/README.md` for deployment and Google Pay & Wallet Console instructions.
+- **100% Offline (No account required):** First-time onboarding, multiple profiles, independent Featured vs. Primary cards, profile photo & cover image selection from Photos, cloud/device Browse files, or Camera capture with crop & EXIF handling, all 7 card styles, 12 accent presets, Light/Dark/System themes, Full Contact QR, Custom Share two-step workflow, `.vcf` share/download, QR PNG gallery export, versioned Backup & Restore with SHA-256 validation, home screen widget, and launcher shortcut.
+- **Connected features:** Native Google Wallet issuance uses the Android SDK and authorized application signing identity; a dedicated backend is not required for this flow. Legacy hosted-card and backend paths remain in the baseline pending removal review.
 
 ## Running Tests
 Run all local JVM unit and Robolectric tests:
@@ -27,5 +27,11 @@ Run all local JVM unit and Robolectric tests:
 ```
 
 ## Known Limitations
-- Live Google Wallet pass issuance and Hosted Business Card URL publishing require deploying the companion HTTPS backend (`backend/server.example.js`) with a verified Google Wallet Issuer ID and service account credentials, then configuring `CARDORA_API_BASE_URL` in `app/build.gradle.kts`.
+- Native Wallet issuance requires Google Wallet issuer configuration, authorized app signing and applicable Google access. The owner confirmed published-app issuance; production publishing approval and test-label removal remain unverified. The legacy hosted-card backend is not required for core Cardora functionality.
 - Physical device testing (Android camera QR scan verification, Google Wallet app pass installation, home screen widget resizing) is not executable in the headless cloud build environment.
+
+## Development documentation
+- [Project tracker](docs/PROJECT_TRACKER.md)
+- [Requirements](docs/REQUIREMENTS.md)
+- [Decision log](docs/DECISION_LOG.md)
+- [Test plan](docs/TEST_PLAN.md)
