@@ -32,7 +32,6 @@ object WalletPassPayloadBuilder {
         val fullObjectId: String,
         val objectSuffix: String,
         val qrPayload: String,
-        val isHostedQr: Boolean,
         val logoUrl: String? = null
     )
 
@@ -84,27 +83,10 @@ object WalletPassPayloadBuilder {
 
     /**
      * Resolves the QR payload embedded inside the Google Wallet Generic Pass.
-     * Uses an explicitly approved or published HTTPS hosted card URL when enabled,
-     * falling back to a standards-compliant compact vCard 3.0 payload (<= 1024 bytes).
+     * Always produces a standards-compliant compact vCard 3.0 payload (<= 1024 bytes),
+     * falling back to a minimal vCard if needed.
      */
-    fun resolveQrPayload(profile: BusinessCardProfile): Pair<String, Boolean> {
-        val approvedHostedUrl = profile.walletConfig.approvedHostedUrl.trim()
-        val liveHostedUrl = profile.hostedConfig.publicUrl
-            .takeIf { profile.hostedConfig.isPublished }
-            ?.trim()
-
-        val chosenUrl = when {
-            profile.walletConfig.useHostedUrlForQr &&
-                approvedHostedUrl.startsWith("https://", ignoreCase = true) -> approvedHostedUrl
-            profile.walletConfig.useHostedUrlForQr &&
-                !liveHostedUrl.isNullOrBlank() &&
-                liveHostedUrl.startsWith("https://", ignoreCase = true) -> liveHostedUrl
-            else -> null
-        }
-        if (chosenUrl != null) {
-            return chosenUrl to true
-        }
-
+    fun resolveQrPayload(profile: BusinessCardProfile): String {
         val compactVCard = VCardGenerator.generateCustomShareVCard(
             profile = profile,
             selection = CustomShareSelection(
@@ -115,10 +97,10 @@ object WalletPassPayloadBuilder {
             )
         )
         if (compactVCard.toByteArray(Charsets.UTF_8).size <= MAX_WALLET_QR_BYTES) {
-            return compactVCard to false
+            return compactVCard
         }
 
-        val minimalVCard = VCardGenerator.generateCustomShareVCard(
+        return VCardGenerator.generateCustomShareVCard(
             profile = profile,
             selection = CustomShareSelection(
                 includeTitle = false,
@@ -127,7 +109,6 @@ object WalletPassPayloadBuilder {
                 selectedEmailIds = profile.validEmails.take(1).map { it.id }
             )
         )
-        return minimalVCard to false
     }
 
     /**
@@ -151,7 +132,7 @@ object WalletPassPayloadBuilder {
             "Add a name to this business card before saving it to Google Wallet."
         }
 
-        val (qrPayload, isHostedQr) = resolveQrPayload(profile)
+        val qrPayload = resolveQrPayload(profile)
         require(qrPayload.isNotBlank()) {
             "This business card does not have enough details to generate a scannable pass QR code."
         }
@@ -210,16 +191,8 @@ object WalletPassPayloadBuilder {
         }
 
         val linksUris = JSONArray().apply {
-            if (isHostedQr) {
-                put(
-                    JSONObject()
-                        .put("uri", qrPayload)
-                        .put("description", "View Digital Business Card")
-                        .put("id", "hosted_card")
-                )
-            }
             profile.validWebsites.firstOrNull()?.normalizedUrl
-                ?.takeIf { it.startsWith("https://", ignoreCase = true) && it != qrPayload }
+                ?.takeIf { it.startsWith("https://", ignoreCase = true) }
                 ?.let { website ->
                     put(
                         JSONObject()
@@ -267,7 +240,7 @@ object WalletPassPayloadBuilder {
                 JSONObject()
                     .put("type", "QR_CODE")
                     .put("value", qrPayload)
-                    .put("alternateText", if (isHostedQr) "Scan to view card" else "Scan to save contact")
+                    .put("alternateText", "Scan to save contact")
             )
             if (linksUris.length() > 0) {
                 put("linksModuleData", JSONObject().put("uris", linksUris))
@@ -295,7 +268,6 @@ object WalletPassPayloadBuilder {
             fullObjectId = fullObjectId,
             objectSuffix = objectSuffix,
             qrPayload = qrPayload,
-            isHostedQr = isHostedQr,
             logoUrl = effectiveLogoUrl
         )
     }

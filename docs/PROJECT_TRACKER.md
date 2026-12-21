@@ -10,7 +10,7 @@ WAL-01, HOST-01, UI-01, UI-02, UI-03, UI-04, QA-01, in that proposed order. Conf
 | ID | Task | Priority | Status | Acceptance / next action |
 |---|---|---|---|---|
 | WAL-01 | Custom profile-specific Wallet logo | High | Implemented (pending device verification) | Uses `GenericObject.logo` with optional per-profile public HTTPS image URL, default letter fallback, preview/change/remove UI, and backup/restore compatibility; physical-device Wallet verification pending |
-| HOST-01 | Remove Hosted Business Card | High | Approved | Remove UI and unused dependencies after audit; preserve native Wallet and old backups |
+| HOST-01 | Remove Hosted Business Card | High | Implemented (pending device verification) | Removed Hosted Business Card UI, routes, services, BuildConfig fields, and unused Retrofit/OkHttp dependencies; retained standalone Google Wallet with direct vCard QR, WAL-01 icons, ordinary websites, and legacy backup compatibility; physical-device verification pending |
 | UI-01 | Improve cover text contrast | High | Proposed | Readable text over light and dark covers |
 | UI-02 | Remove duplicate Featured badge | Medium | Proposed | One clear Featured indicator in expanded view |
 | UI-03 | Improve Share QR / Save QR contrast | Medium | Proposed | Enabled controls visibly actionable |
@@ -35,4 +35,4 @@ WAL-01, HOST-01, UI-01, UI-02, UI-03, UI-04, QA-01, in that proposed order. Conf
 | REM-04 | Multilingual support | — | Removed from scope | English-only |
 
 ## Baseline evidence
-Owner confirmed Featured browsing behavior and published native Wallet issuance. Backup Featured persistence and developer-mode implementation were reviewed in source. WAL-01 (profile-specific Wallet pass icons) local JVM/Robolectric Wallet and backup compatibility tests passed on 2026-12-21; physical-device Wallet icon rendering, existing-pass update behavior, and full physical regression remain pending owner verification. See [test plan](TEST_PLAN.md).
+Owner confirmed Featured browsing behavior and published native Wallet issuance. Backup Featured persistence and developer-mode implementation were reviewed in source. WAL-01 (profile-specific Wallet pass icons) and HOST-01 (permanent Hosted Business Card removal) local JVM/Robolectric tests and debug compilation passed on 2026-12-21; physical-device verification of Wallet icon rendering, existing-pass update behavior, Share/Help/Legal UI, legacy backup restore, and full physical regression remain pending owner verification. See [test plan](TEST_PLAN.md).

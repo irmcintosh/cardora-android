@@ -23,8 +23,6 @@ android {
     buildConfigField("String", "GOOGLE_WALLET_CLASS_SUFFIX", "\"cardora_business_card\"")
     buildConfigField("String", "GOOGLE_WALLET_ISSUER_EMAIL", "\"\"")
     buildConfigField("String", "GOOGLE_WALLET_LOGO_URL", "\"\"")
-    buildConfigField("String", "CARDORA_API_BASE_URL", "\"\"")
-    buildConfigField("String", "CARDORA_HOSTED_DOMAIN", "\"\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -114,7 +112,7 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
-  implementation(libs.converter.moshi)
+  // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
   // implementation(libs.firebase.firestore)
@@ -129,12 +127,12 @@ dependencies {
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
+  // implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
+  // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   implementation(libs.play.services.pay)
-  implementation(libs.retrofit)
+  // implementation(libs.retrofit)
   implementation(libs.zxing.core)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

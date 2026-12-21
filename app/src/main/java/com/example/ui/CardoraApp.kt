@@ -64,7 +64,6 @@ import com.example.ui.screens.AppearanceFullPreviewScreen
 import com.example.ui.screens.CardDetailScreen
 import com.example.ui.screens.CustomShareScreen
 import com.example.ui.screens.HelpFaqScreen
-import com.example.ui.screens.HostedCardScreen
 import com.example.ui.screens.LegalDocumentScreen
 import com.example.ui.screens.LegalDocumentType
 import com.example.ui.screens.MyCardsScreen
@@ -86,7 +85,6 @@ object CardoraRoutes {
     const val ROUTE_APPEARANCE_FULL_PREVIEW = "appearance_full_preview/{profileId}"
     const val ROUTE_CUSTOM_SHARE = "custom_share/{profileId}"
     const val ROUTE_QR = "qr/{profileId}/{qrContext}"
-    const val ROUTE_HOSTED = "hosted/{profileId}"
     const val ROUTE_WALLET = "wallet/{profileId}"
     const val ROUTE_HELP_FAQ = "help_faq"
     const val ROUTE_ABOUT = "about_cardora"
@@ -98,7 +96,6 @@ object CardoraRoutes {
     fun appearanceFullPreview(profileId: String) = "appearance_full_preview/$profileId"
     fun customShare(profileId: String) = "custom_share/$profileId"
     fun qr(profileId: String, context: QrContext) = "qr/$profileId/${context.name}"
-    fun hosted(profileId: String) = "hosted/$profileId"
     fun wallet(profileId: String) = "wallet/$profileId"
     fun legal(type: LegalDocumentType) = "legal/${type.name}"
 }
@@ -368,9 +365,6 @@ fun CardoraApp(
                                 onOpenCustomShare = { id ->
                                     navController.navigate(CardoraRoutes.customShare(id))
                                 },
-                                onOpenHostedCard = { id ->
-                                    navController.navigate(CardoraRoutes.hosted(id))
-                                },
                                 onOpenWallet = { id ->
                                     navController.navigate(CardoraRoutes.wallet(id))
                                 },
@@ -581,27 +575,6 @@ fun CardoraApp(
                                 customSelectionOverride = if (qrCtx == QrContext.CUSTOM_SHARE) activeCustomSelection else null,
                                 onNavigateBack = { navController.popBackStack() },
                                 onOpenCustomShare = { navController.navigate(CardoraRoutes.customShare(target.id)) },
-                                onOpenHostedCard = { navController.navigate(CardoraRoutes.hosted(target.id)) },
-                                onFeedback = viewModel::showMessage
-                            )
-                        }
-
-                        composable(
-                            route = CardoraRoutes.ROUTE_HOSTED,
-                            arguments = listOf(navArgument("profileId") { type = NavType.StringType })
-                        ) { entry ->
-                            val idArg = entry.arguments?.getString("profileId")
-                            val target = viewModel.getProfileById(idArg) ?: uiState.primaryProfile ?: return@composable
-                            HostedCardScreen(
-                                profile = target,
-                                isBackendConfigured = viewModel.hostedProfileService.isConfigured,
-                                isBusy = uiState.isBusy,
-                                onPublishOrUpdate = { opts -> viewModel.publishOrUpdateHostedProfile(target.id, opts) },
-                                onUnpublish = { viewModel.unpublishHostedProfile(target.id) },
-                                onShowHostedQr = {
-                                    navController.navigate(CardoraRoutes.qr(target.id, QrContext.HOSTED_URL))
-                                },
-                                onNavigateBack = { navController.popBackStack() },
                                 onFeedback = viewModel::showMessage
                             )
                         }
@@ -612,7 +585,7 @@ fun CardoraApp(
                         ) { entry ->
                             val idArg = entry.arguments?.getString("profileId")
                             val target = viewModel.getProfileById(idArg) ?: uiState.primaryProfile ?: return@composable
-                            val (qrPayload, isHostedQr) = remember(target) {
+                            val qrPayload = remember(target) {
                                 viewModel.googleWalletService.resolveWalletQrPayload(target)
                             }
                             LaunchedEffect(target.id) {
@@ -628,13 +601,9 @@ fun CardoraApp(
                             WalletScreen(
                                 profile = target,
                                 qrPayload = qrPayload,
-                                isHostedQr = isHostedQr,
                                 isLiveIssuanceConfigured = viewModel.googleWalletService.isLiveIssuanceConfigured,
                                 walletSdkAvailability = uiState.walletSdkAvailability,
                                 isBusy = uiState.isBusy,
-                                onSaveWalletPreferences = { useHosted, url ->
-                                    viewModel.updateWalletPreferences(target.id, useHosted, url)
-                                },
                                 onAddToWallet = {
                                     viewModel.requestAddOrUpdateWalletPass(target.id, isUpdate = false)
                                 },

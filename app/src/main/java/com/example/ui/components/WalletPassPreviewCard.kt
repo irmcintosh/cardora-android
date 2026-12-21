@@ -117,7 +117,6 @@ fun WalletPassLogoAvatar(
 fun WalletPassPreviewCard(
     profile: BusinessCardProfile,
     qrPayload: String,
-    isHostedQr: Boolean,
     modifier: Modifier = Modifier,
     logoUrl: String? = WalletPassPayloadBuilder.normalizeWalletLogoUrl(profile.walletConfig.logoUrl)
 ) {
@@ -275,7 +274,7 @@ fun WalletPassPreviewCard(
                                         modifier = Modifier.size(40.dp)
                                     )
                                     Text(
-                                        text = if (isHostedQr) "Invalid URL" else "Add contact info",
+                                        text = "Add contact info",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFF334155),
                                         textAlign = TextAlign.Center

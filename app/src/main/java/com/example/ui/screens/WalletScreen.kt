@@ -52,7 +52,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -93,11 +92,9 @@ import java.util.Date
 fun WalletScreen(
     profile: BusinessCardProfile,
     qrPayload: String,
-    isHostedQr: Boolean,
     isLiveIssuanceConfigured: Boolean,
     walletSdkAvailability: WalletSdkAvailability,
     isBusy: Boolean,
-    onSaveWalletPreferences: (useHostedUrl: Boolean, approvedUrl: String) -> Unit,
     onAddToWallet: () -> Unit,
     onUpdateWalletPass: () -> Unit,
     onNavigateBack: () -> Unit,
@@ -115,17 +112,6 @@ fun WalletScreen(
     onFeedback: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
-
-    var useHostedUrl by remember(profile.id, profile.walletConfig.useHostedUrlForQr) {
-        mutableStateOf(profile.walletConfig.useHostedUrlForQr)
-    }
-    var approvedUrl by remember(profile.id, profile.walletConfig.approvedHostedUrl, profile.hostedConfig.publicUrl) {
-        mutableStateOf(
-            profile.walletConfig.approvedHostedUrl.ifBlank {
-                if (profile.hostedConfig.isPublished) profile.hostedConfig.publicUrl else ""
-            }
-        )
-    }
 
     val effectiveLogoUrl = remember(profile.walletConfig.logoUrl) {
         WalletPassPayloadBuilder.normalizeWalletLogoUrl(profile.walletConfig.logoUrl)
@@ -184,7 +170,6 @@ fun WalletScreen(
                 WalletPassPreviewCard(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     logoUrl = effectiveLogoUrl
                 )
             },
@@ -348,13 +333,10 @@ fun WalletScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = when {
-                            profile.walletConfig.isIssued && issuanceMode == WalletIssuanceMode.BACKEND_SIGNED_JWT ->
-                                "Updating uses your profile's stable pass identifier to refresh your pass in place without creating duplicates. To remove a pass, open the Google Wallet app directly."
-                            profile.walletConfig.isIssued ->
-                                "Updating re-opens Google Wallet using this card's stable pass identifier so you can save updated details without creating a duplicate pass. To remove a pass, open the Google Wallet app directly."
-                            else ->
-                                "The card shown in Cardora is an in-app preview until a real pass has been issued and saved through Google Wallet."
+                        text = if (profile.walletConfig.isIssued) {
+                            "Updating re-opens Google Wallet using this card's stable pass identifier so you can save updated details without creating a duplicate pass. To remove a pass, open the Google Wallet app directly."
+                        } else {
+                            "The card shown in Cardora is an in-app preview until a real pass has been issued and saved through Google Wallet."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -397,7 +379,6 @@ fun WalletScreen(
                 WalletPassPreviewCard(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     logoUrl = effectiveLogoUrl,
                     modifier = Modifier.testTag("wallet_pass_preview_card")
                 )
@@ -686,8 +667,6 @@ fun WalletScreen(
                                     value = when (issuanceMode) {
                                         WalletIssuanceMode.NATIVE_ANDROID_SDK ->
                                             "Native Android SDK (savePasses)"
-                                        WalletIssuanceMode.BACKEND_SIGNED_JWT ->
-                                            "Connected Backend (Server-signed JWT + REST updates)"
                                         WalletIssuanceMode.UNCONFIGURED ->
                                             if (isInvalidIssuerIdConfigured) {
                                                 "Invalid Issuer ID configuration"
@@ -757,7 +736,7 @@ fun WalletScreen(
                                 }
                                 TechnicalDetailRow(
                                     label = "QR payload format",
-                                    value = if (isHostedQr) "Approved HTTPS Hosted URL" else "Compact vCard 3.0"
+                                    value = "Compact vCard 3.0"
                                 )
                                 TechnicalDetailRow(
                                     label = "Pass icon",
@@ -771,60 +750,12 @@ fun WalletScreen(
 
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                                // Hosted QR payload override preference
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Use Hosted Card URL for pass QR",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "Optional HTTPS link encoded in Wallet pass QR",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Switch(
-                                            checked = useHostedUrl,
-                                            onCheckedChange = {
-                                                useHostedUrl = it
-                                                onSaveWalletPreferences(it, approvedUrl)
-                                            }
-                                        )
-                                    }
-
-                                    if (useHostedUrl) {
-                                        OutlinedTextField(
-                                            value = approvedUrl,
-                                            onValueChange = { approvedUrl = it },
-                                            label = { Text("Approved Public HTTPS URL") },
-                                            placeholder = { Text("https://cardora.example/card/your-id") },
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        OutlinedButton(
-                                            onClick = { onSaveWalletPreferences(useHostedUrl, approvedUrl) },
-                                            modifier = Modifier.align(Alignment.End)
-                                        ) {
-                                            Text("Save URL")
-                                        }
-                                    }
-                                }
-
                                 Text(
                                     text = when (issuanceMode) {
                                         WalletIssuanceMode.NATIVE_ANDROID_SDK ->
                                             "Passes use Google Wallet Generic Pass (GenericClass + GenericObject) via the native Google Wallet Android SDK. No issuer private keys or signing secrets are stored on this device. To apply profile edits to a saved pass, tap Update Pass to re-save using the same pass identifier. To remove a pass, remove it directly inside Google Wallet."
-                                        WalletIssuanceMode.BACKEND_SIGNED_JWT ->
-                                            "Passes use Google Wallet Generic Pass (GenericClass + GenericObject) with server-side RS256 signing and in-place REST updates. No issuer keys or signing credentials are stored on this device. To remove a saved pass, remove it directly inside Google Wallet."
                                         WalletIssuanceMode.UNCONFIGURED ->
-                                            "Passes use Google Wallet Generic Pass (GenericClass + GenericObject). Configure your Google Pay & Wallet Console Issuer ID (native Android SDK mode) or optional companion backend URL before issuing live passes. No issuer private keys are stored on this device."
+                                            "Passes use Google Wallet Generic Pass (GenericClass + GenericObject). Configure your Google Pay & Wallet Console Issuer ID before issuing live passes. No issuer private keys are stored on this device."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -21,7 +21,6 @@ import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
 import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
-import com.example.data.remote.HostedProfileService
 import com.example.data.remote.WalletSdkAvailability
 import com.example.domain.BackupManager
 import com.example.domain.QrCodeGenerator
@@ -170,7 +169,6 @@ class UiRefinementVerificationTest {
         val viewModel = CardoraViewModel(
             repository = repository,
             backupManager = BackupManager(imageStorage),
-            hostedProfileService = HostedProfileService(context, imageStorage),
             googleWalletService = GoogleWalletService(context)
         )
         var launchAction by mutableStateOf(LaunchShortcutAction.NONE)
@@ -236,7 +234,6 @@ class UiRefinementVerificationTest {
     fun `share screen displays primary QR immediately and supports temporary profile switch`() {
         var fullQrProfileId: String? = null
         var customShareProfileId: String? = null
-        var hostedProfileId: String? = null
         var walletProfileId: String? = null
 
         composeRule.setContent {
@@ -248,7 +245,6 @@ class UiRefinementVerificationTest {
                     initialSelectedProfileId = null,
                     onOpenFullQr = { fullQrProfileId = it },
                     onOpenCustomShare = { customShareProfileId = it },
-                    onOpenHostedCard = { hostedProfileId = it },
                     onOpenWallet = { walletProfileId = it },
                     onFeedback = { _, _ -> }
                 )
@@ -265,7 +261,8 @@ class UiRefinementVerificationTest {
         composeRule.onNodeWithTag("share_custom_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("share_vcf_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("save_vcf_button").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("share_hosted_card_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Online sharing").assertDoesNotExist()
+        composeRule.onNodeWithTag("share_hosted_card_button").assertDoesNotExist()
         composeRule.onNodeWithTag("share_wallet_button").performScrollTo().assertIsDisplayed()
 
         // Switch Share card to Advisory profile without altering Primary
@@ -281,9 +278,6 @@ class UiRefinementVerificationTest {
         composeRule.onNodeWithTag("share_custom_button").performScrollTo().performClick()
         assertEquals(secondaryProfile.id, customShareProfileId)
 
-        composeRule.onNodeWithTag("share_hosted_card_button").performScrollTo().performClick()
-        assertEquals(secondaryProfile.id, hostedProfileId)
-
         composeRule.onNodeWithTag("share_wallet_button").performScrollTo().performClick()
         assertEquals(secondaryProfile.id, walletProfileId)
     }
@@ -298,7 +292,6 @@ class UiRefinementVerificationTest {
                     qrContext = QrContext.FULL_CONTACT,
                     onNavigateBack = { navigatedBack = true },
                     onOpenCustomShare = {},
-                    onOpenHostedCard = {},
                     onFeedback = { _, _ -> }
                 )
             }
@@ -386,7 +379,7 @@ class UiRefinementVerificationTest {
         composeRule.onNodeWithTag("help_category_profiles").assertIsDisplayed()
         composeRule.onNodeWithTag("help_category_sharing").assertIsDisplayed()
         composeRule.onNodeWithTag("help_category_google_wallet").assertIsDisplayed()
-        composeRule.onNodeWithTag("help_category_hosted_cards").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("help_category_hosted_cards").assertDoesNotExist()
         composeRule.onNodeWithTag("help_category_backup_restore").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("help_category_privacy_security").performScrollTo().assertIsDisplayed()
 
@@ -451,11 +444,9 @@ class UiRefinementVerificationTest {
                 WalletScreen(
                     profile = primaryProfile,
                     qrPayload = qrResult.payload,
-                    isHostedQr = false,
                     isLiveIssuanceConfigured = false,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = { addClicked = true },
                     onUpdateWalletPass = { updateClicked = true },
                     onNavigateBack = {},

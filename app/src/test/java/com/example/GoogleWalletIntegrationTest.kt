@@ -30,11 +30,14 @@ import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
 import com.example.model.CardAppearance
 import com.example.model.EmailEntry
+import com.example.model.HostedProfileConfig
 import com.example.model.PhoneEntry
 import com.example.model.WalletPassConfig
 import com.example.model.WebsiteEntry
 import com.example.ui.screens.AboutCardoraScreen
+import com.example.ui.screens.HelpFaqScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.ShareScreen
 import com.example.ui.screens.WalletScreen
 import com.example.ui.theme.CardoraTheme
 import com.example.wallet.AppSigningCertificateInspector
@@ -120,7 +123,6 @@ class GoogleWalletIntegrationTest {
 
         assertEquals("3388000000023275160.cardora_business_card", built.fullClassId)
         assertTrue(built.fullObjectId.startsWith("3388000000023275160."))
-        assertFalse(built.isHostedQr)
         assertTrue(built.qrPayload.contains("BEGIN:VCARD"))
         assertTrue(built.qrPayload.contains("Elena Vance"))
         assertTrue(built.qrPayload.toByteArray(Charsets.UTF_8).size <= 1024)
@@ -156,7 +158,7 @@ class GoogleWalletIntegrationTest {
     }
 
     @Test
-    fun payloadBuilder_generatesDistinctPassesForMultipleCardsAndSupportsHostedHttpsQr() {
+    fun payloadBuilder_generatesDistinctPassesAndUsesDirectVCardQrEvenWithLegacyHostedData() {
         val cardA = sampleProfile(
             id = "card-alpha",
             firstName = "Elena",
@@ -169,8 +171,14 @@ class GoogleWalletIntegrationTest {
             lastName = "Chen",
             organization = "Vertex Labs",
             email = "marcus@vertex.example",
+            website = "https://vertex.example",
             useHostedUrlForQr = true,
-            approvedHostedUrl = "https://vertex.example/card/marcus"
+            approvedHostedUrl = "https://legacy-hosted.example/card/marcus"
+        ).copy(
+            hostedConfig = HostedProfileConfig(
+                isPublished = true,
+                publicUrl = "https://legacy-hosted.example/card/marcus"
+            )
         )
 
         val builtA = WalletPassPayloadBuilder.buildUnsignedSavePassesPayload(
@@ -186,8 +194,21 @@ class GoogleWalletIntegrationTest {
 
         assertEquals(builtA.fullClassId, builtB.fullClassId)
         assertNotEquals(builtA.fullObjectId, builtB.fullObjectId)
-        assertTrue(builtB.isHostedQr)
-        assertEquals("https://vertex.example/card/marcus", builtB.qrPayload)
+        assertTrue(builtB.qrPayload.contains("BEGIN:VCARD"))
+        assertTrue(builtB.qrPayload.contains("Marcus Chen"))
+        assertFalse(builtB.qrPayload.contains("legacy-hosted.example"))
+
+        val genericObjB = JSONObject(builtB.unsignedJson)
+            .getJSONObject("payload")
+            .getJSONArray("genericObjects")
+            .getJSONObject(0)
+        assertEquals("Scan to save contact", genericObjB.getJSONObject("barcode").getString("alternateText"))
+
+        // Ordinary profile website is preserved in linksModuleData without any hosted_card link
+        val uris = genericObjB.getJSONObject("linksModuleData").getJSONArray("uris")
+        assertEquals(1, uris.length())
+        assertEquals("website_link", uris.getJSONObject(0).getString("id"))
+        assertEquals("https://vertex.example", uris.getJSONObject(0).getString("uri"))
     }
 
     @Test
@@ -195,7 +216,6 @@ class GoogleWalletIntegrationTest {
         val onlineService = GoogleWalletService(
             context = context,
             config = WalletServiceConfig(
-                apiBaseUrl = "",
                 issuerId = "3388000000023275160",
                 classSuffix = "cardora_business_card"
             ),
@@ -211,7 +231,6 @@ class GoogleWalletIntegrationTest {
         val offlineService = GoogleWalletService(
             context = context,
             config = WalletServiceConfig(
-                apiBaseUrl = "",
                 issuerId = "3388000000023275160",
                 classSuffix = "cardora_business_card"
             ),
@@ -260,7 +279,7 @@ class GoogleWalletIntegrationTest {
     @Test
     fun walletScreen_displaysAddButtonAndAdvancedSigningDiagnostics() {
         val profile = sampleProfile()
-        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        val qrPayload = WalletPassPayloadBuilder.resolveQrPayload(profile)
         var addClicked = false
 
         composeRule.setContent {
@@ -268,11 +287,9 @@ class GoogleWalletIntegrationTest {
                 WalletScreen(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     isLiveIssuanceConfigured = true,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = { addClicked = true },
                     onUpdateWalletPass = {},
                     onNavigateBack = {},
@@ -295,12 +312,14 @@ class GoogleWalletIntegrationTest {
         composeRule.onNodeWithText("3388000000023275160.cardora_business_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("wallet_installed_sha1_value").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("wallet_copy_sha1_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Compact vCard 3.0").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Use Hosted Card URL for pass QR").assertDoesNotExist()
     }
 
     @Test
     fun walletScreen_hidesAdvancedDetailsByDefaultWhenDeveloperModeDisabled() {
         val profile = sampleProfile()
-        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        val qrPayload = WalletPassPayloadBuilder.resolveQrPayload(profile)
         var addClicked = false
 
         composeRule.setContent {
@@ -308,11 +327,9 @@ class GoogleWalletIntegrationTest {
                 WalletScreen(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     isLiveIssuanceConfigured = true,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = { addClicked = true },
                     onUpdateWalletPass = {},
                     onNavigateBack = {},
@@ -458,7 +475,6 @@ class GoogleWalletIntegrationTest {
         val service = GoogleWalletService(
             context = context,
             config = WalletServiceConfig(
-                apiBaseUrl = "",
                 issuerId = "3388000000023275160",
                 classSuffix = "cardora_business_card"
             ),
@@ -564,7 +580,7 @@ class GoogleWalletIntegrationTest {
     @Test
     fun walletScreen_passIconEditorValidatesHttpsUrlAndSaves() {
         val profile = sampleProfile(logoUrl = null)
-        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        val qrPayload = WalletPassPayloadBuilder.resolveQrPayload(profile)
         var savedLogoUrl: String? = "UNSET"
 
         composeRule.setContent {
@@ -572,11 +588,9 @@ class GoogleWalletIntegrationTest {
                 WalletScreen(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     isLiveIssuanceConfigured = true,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = {},
                     onUpdateWalletPass = {},
                     onNavigateBack = {},
@@ -614,7 +628,7 @@ class GoogleWalletIntegrationTest {
     @Test
     fun walletScreen_configuredPassIconShowsHostAndRemoveAction() {
         val profile = sampleProfile(logoUrl = "https://cdn.meridian.example/icon.png")
-        val (qrPayload, isHostedQr) = WalletPassPayloadBuilder.resolveQrPayload(profile)
+        val qrPayload = WalletPassPayloadBuilder.resolveQrPayload(profile)
         var removedCallbackValue: String? = "UNSET"
 
         composeRule.setContent {
@@ -622,11 +636,9 @@ class GoogleWalletIntegrationTest {
                 WalletScreen(
                     profile = profile,
                     qrPayload = qrPayload,
-                    isHostedQr = isHostedQr,
                     isLiveIssuanceConfigured = true,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = {},
                     onUpdateWalletPass = {},
                     onNavigateBack = {},
@@ -695,5 +707,88 @@ class GoogleWalletIntegrationTest {
             (legacyValidation as BackupValidationResult.Valid).preview.document
         ).getOrThrow()
         assertNull(legacyRestored.first().walletConfig.logoUrl)
+    }
+
+    @Test
+    fun backupManager_restoresLegacyBackupWithHostedCardDataAndPreservesWebsitesAndDirectVCardQr() = runTest {
+        val backupManager = BackupManager(ImageStorageManager(context))
+        val legacyProfile = sampleProfile(
+            id = "legacy-hosted-1",
+            firstName = "Elena",
+            lastName = "Vance",
+            website = "https://meridian.example",
+            useHostedUrlForQr = true,
+            approvedHostedUrl = "https://old-hosted.example/card/elena",
+            logoUrl = "https://cdn.meridian.example/elena-logo.png"
+        ).copy(
+            hostedConfig = HostedProfileConfig(
+                isPublished = true,
+                publicSlug = "elena-vance",
+                publicUrl = "https://old-hosted.example/card/elena"
+            )
+        )
+
+        val legacyJson = backupManager.createBackupJson(
+            profiles = listOf(legacyProfile),
+            primaryProfileId = legacyProfile.id,
+            themeMode = AppThemeMode.DARK,
+            featuredProfileId = legacyProfile.id
+        ).getOrThrow()
+
+        val validation = backupManager.validateBackupJson(legacyJson)
+        assertTrue("Legacy backup containing hostedConfig must validate cleanly", validation is BackupValidationResult.Valid)
+
+        val restored = backupManager.materializeRestoredProfiles(
+            (validation as BackupValidationResult.Valid).preview.document
+        ).getOrThrow()
+        assertEquals(1, restored.size)
+        val restoredProfile = restored.first()
+        assertEquals("https://meridian.example", restoredProfile.validWebsites.first().normalizedUrl)
+        assertEquals("https://cdn.meridian.example/elena-logo.png", restoredProfile.walletConfig.logoUrl)
+
+        val qrPayload = WalletPassPayloadBuilder.resolveQrPayload(restoredProfile)
+        assertTrue(qrPayload.contains("BEGIN:VCARD"))
+        assertFalse(qrPayload.contains("old-hosted.example"))
+    }
+
+    @Test
+    fun shareScreen_omitsHostedBusinessCardAndOnlineSharingHeadingWhileRetainingStandaloneWallet() {
+        val profile = sampleProfile()
+        var walletOpenedFor: String? = null
+
+        composeRule.setContent {
+            CardoraTheme {
+                ShareScreen(
+                    profiles = listOf(profile),
+                    primaryProfile = profile,
+                    onOpenFullQr = {},
+                    onOpenCustomShare = {},
+                    onOpenWallet = { walletOpenedFor = it },
+                    onFeedback = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Online sharing").assertDoesNotExist()
+        composeRule.onNodeWithText("Hosted Business Card").assertDoesNotExist()
+        composeRule.onNodeWithTag("share_hosted_card_button").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("share_wallet_button").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(profile.id, walletOpenedFor)
+    }
+
+    @Test
+    fun helpFaqScreen_omitsHostedBusinessCardsCategory() {
+        composeRule.setContent {
+            CardoraTheme {
+                HelpFaqScreen(onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("help_category_hosted_cards").assertDoesNotExist()
+        composeRule.onNodeWithText("Hosted business cards").assertDoesNotExist()
+        composeRule.onNodeWithTag("help_category_google_wallet").performScrollTo().assertIsDisplayed()
     }
 }

@@ -29,7 +29,6 @@ import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
 import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
-import com.example.data.remote.HostedProfileService
 import com.example.data.remote.WalletOperationResult
 import com.example.data.remote.WalletSdkAvailability
 import com.example.data.remote.WalletServiceConfig
@@ -127,7 +126,7 @@ class FunctionalIntegrationTest {
     fun `wallet service returns consumer friendly NotConfigured message when backend unset`() = runTest {
         val service = GoogleWalletService(
             context = context,
-            config = WalletServiceConfig(apiBaseUrl = "", issuerId = "")
+            config = WalletServiceConfig(issuerId = "")
         )
         val profile = BusinessCardProfile(firstName = "Elena", lastName = "Vance")
         val result = service.requestWalletPass(profile, isUpdate = false)
@@ -159,11 +158,9 @@ class FunctionalIntegrationTest {
                 WalletScreen(
                     profile = profile,
                     qrPayload = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Elena Vance\r\nEND:VCARD",
-                    isHostedQr = false,
                     isLiveIssuanceConfigured = true,
                     walletSdkAvailability = WalletSdkAvailability.AVAILABLE,
                     isBusy = false,
-                    onSaveWalletPreferences = { _, _ -> },
                     onAddToWallet = {},
                     onUpdateWalletPass = {},
                     onNavigateBack = {}
@@ -464,7 +461,6 @@ class FunctionalIntegrationTest {
         val vm = CardoraViewModel(
             repository = repository,
             backupManager = BackupManager(imageStorage),
-            hostedProfileService = HostedProfileService(context, imageStorage),
             googleWalletService = GoogleWalletService(context)
         )
         // Temporarily switch Currently Viewed card to secondary

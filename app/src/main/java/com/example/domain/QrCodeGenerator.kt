@@ -10,8 +10,7 @@ import java.nio.charset.StandardCharsets
 
 enum class QrContext(val displayTitle: String) {
     FULL_CONTACT("Full Contact QR"),
-    CUSTOM_SHARE("Custom Share QR"),
-    HOSTED_URL("Hosted Card Link QR")
+    CUSTOM_SHARE("Custom Share QR")
 }
 
 sealed class QrGenerationResult {
@@ -56,7 +55,7 @@ object QrCodeGenerator {
             return QrGenerationResult.PayloadTooLarge(
                 payloadBytes = byteCount,
                 maxRecommendedBytes = MAX_RELIABLE_QR_BYTES,
-                message = "This business card contains $byteCount bytes of contact data, which exceeds the reliable scanning limit ($MAX_RELIABLE_QR_BYTES bytes) for a QR code. Use Custom Share to select essential fields, share a VCF contact file, or publish a Hosted Business Card URL instead."
+                message = "This business card contains $byteCount bytes of contact data, which exceeds the reliable scanning limit ($MAX_RELIABLE_QR_BYTES bytes) for a QR code. Use Custom Share to select essential fields or share a VCF contact file instead."
             )
         }
 

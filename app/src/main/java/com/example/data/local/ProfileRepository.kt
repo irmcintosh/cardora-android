@@ -190,12 +190,6 @@ class ProfileRepository(
         dao.upsert(CardProfileEntity.fromDomain(updated))
     }
 
-    suspend fun updateHostedConfig(profileId: String, config: HostedProfileConfig) {
-        val existing = dao.getById(profileId)?.toDomain() ?: return
-        val updated = existing.copy(hostedConfig = config, updatedAt = System.currentTimeMillis())
-        dao.upsert(CardProfileEntity.fromDomain(updated))
-    }
-
     suspend fun updateWalletConfig(profileId: String, config: WalletPassConfig) {
         val existing = dao.getById(profileId)?.toDomain() ?: return
         val updated = existing.copy(walletConfig = config, updatedAt = System.currentTimeMillis())

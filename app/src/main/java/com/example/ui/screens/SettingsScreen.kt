@@ -195,7 +195,7 @@ fun SettingsScreen(
             text = {
                 Text(
                     "This permanently removes all $profileCount local business card profile(s), stored profile photographs, cover images, and preferences from this device. This action cannot be undone.\n\n" +
-                        "Note: Previously published Hosted Business Cards or passes already added to Google Wallet are not automatically removed."
+                        "Note: Passes already added to Google Wallet are not automatically removed."
                 )
             },
             confirmButton = {

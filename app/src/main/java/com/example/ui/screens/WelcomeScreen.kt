@@ -146,8 +146,8 @@ fun WelcomeScreen(
                     )
                     WelcomeHighlightRow(
                         icon = Icons.Outlined.Wallet,
-                        title = "Google Wallet & Hosted Cards",
-                        subtitle = "Preview and issue Wallet passes or publish an optional public web card."
+                        title = "Google Wallet Passes",
+                        subtitle = "Preview and save your business card directly to Google Wallet."
                     )
                 }
 

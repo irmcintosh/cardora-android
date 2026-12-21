@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.ContactPage
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -84,7 +82,6 @@ fun ShareScreen(
     onCreateFirstCard: () -> Unit = {},
     onOpenFullQr: (String) -> Unit,
     onOpenCustomShare: (String) -> Unit,
-    onOpenHostedCard: (String) -> Unit,
     onOpenWallet: (String) -> Unit,
     onFeedback: (String, Boolean) -> Unit
 ) {
@@ -597,46 +594,24 @@ fun ShareScreen(
                 }
             }
 
-            // Online Sharing Section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Online sharing",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            // Google Wallet Option
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                ShareCompactRow(
+                    icon = Icons.Outlined.Wallet,
+                    title = "Add to Google Wallet",
+                    subtitle = if (selectedProfile.walletConfig.isIssued) {
+                        "Digital pass created · Manage in Google Wallet"
+                    } else {
+                        "Carry your digital business card · Requires internet & setup"
+                    },
+                    onClick = { onOpenWallet(selectedProfile.id) },
+                    modifier = Modifier.testTag("share_wallet_button")
                 )
-
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        ShareCompactRow(
-                            icon = Icons.Outlined.CloudUpload,
-                            title = "Hosted Business Card",
-                            subtitle = if (selectedProfile.hostedConfig.isPublished) {
-                                "Live link · ${selectedProfile.hostedConfig.publicUrl}"
-                            } else {
-                                "Share your public profile link · Internet required"
-                            },
-                            onClick = { onOpenHostedCard(selectedProfile.id) },
-                            modifier = Modifier.testTag("share_hosted_card_button")
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ShareCompactRow(
-                            icon = Icons.Outlined.Wallet,
-                            title = "Add to Google Wallet",
-                            subtitle = if (selectedProfile.walletConfig.isIssued) {
-                                "Digital pass created · Manage in Google Wallet"
-                            } else {
-                                "Carry your digital business card · Requires internet & setup"
-                            },
-                            onClick = { onOpenWallet(selectedProfile.id) },
-                            modifier = Modifier.testTag("share_wallet_button")
-                        )
-                    }
-                }
             }
 
             Spacer(Modifier.height(16.dp))

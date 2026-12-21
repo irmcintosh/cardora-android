@@ -286,6 +286,11 @@ data class CustomShareSelection(
     val hasSavedPreference: Boolean = false
 )
 
+/**
+ * Legacy hosted-card model fields retained solely so existing Room profiles
+ * and older Cardora backups (including SHA-256 checksums) deserialize cleanly.
+ * Hosted Business Card functionality has been removed (HOST-01).
+ */
 data class HostedPublishOptions(
     val includeTitleAndOrg: Boolean = true,
     val includeBio: Boolean = true,
@@ -299,6 +304,9 @@ data class HostedPublishOptions(
     val includeCover: Boolean = true
 )
 
+/**
+ * Legacy hosted-card metadata retained solely for stored-profile and backup compatibility.
+ */
 data class HostedProfileConfig(
     val isPublished: Boolean = false,
     val publicSlug: String = "",
@@ -310,6 +318,7 @@ data class HostedProfileConfig(
 data class WalletPassConfig(
     val passObjectId: String = "",
     val isIssued: Boolean = false,
+    // Legacy fields retained solely for stored-profile and backup checksum compatibility (unused for QR generation)
     val approvedHostedUrl: String = "",
     val useHostedUrlForQr: Boolean = true,
     val lastUpdatedAt: Long? = null,

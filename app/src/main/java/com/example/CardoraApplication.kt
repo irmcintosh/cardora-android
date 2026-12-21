@@ -6,7 +6,6 @@ import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
 import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
-import com.example.data.remote.HostedProfileService
 import com.example.domain.BackupManager
 
 class CardoraApplication : Application() {
@@ -19,8 +18,6 @@ class CardoraApplication : Application() {
     lateinit var profileRepository: ProfileRepository
         private set
     lateinit var backupManager: BackupManager
-        private set
-    lateinit var hostedProfileService: HostedProfileService
         private set
     lateinit var googleWalletService: GoogleWalletService
         private set
@@ -37,7 +34,6 @@ class CardoraApplication : Application() {
             imageStorage = imageStorageManager
         )
         backupManager = BackupManager(imageStorageManager)
-        hostedProfileService = HostedProfileService(this, imageStorageManager)
         googleWalletService = GoogleWalletService(this)
     }
 }

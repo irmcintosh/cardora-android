@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
-import com.example.data.remote.HostedOperationResult
-import com.example.data.remote.HostedProfileService
 import com.example.data.remote.WalletOperationResult
 import com.example.data.remote.WalletSdkAvailability
 import com.example.domain.BackupManager
@@ -18,7 +16,6 @@ import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
 import com.example.model.CardAppearance
 import com.example.model.CustomShareSelection
-import com.example.model.HostedPublishOptions
 import com.example.wallet.WalletPassPayloadBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +61,6 @@ data class StatusMessage(
 class CardoraViewModel(
     val repository: ProfileRepository,
     val backupManager: BackupManager,
-    val hostedProfileService: HostedProfileService,
     val googleWalletService: GoogleWalletService
 ) : ViewModel() {
 
@@ -346,102 +342,7 @@ class CardoraViewModel(
         }
     }
 
-    // --- Hosted Business Card ---
-
-    fun updateHostedPublishOptions(profileId: String, options: HostedPublishOptions) {
-        val profile = getProfileById(profileId) ?: return
-        viewModelScope.launch {
-            repository.updateHostedConfig(
-                profileId,
-                profile.hostedConfig.copy(publishOptions = options)
-            )
-        }
-    }
-
-    fun publishOrUpdateHostedProfile(profileId: String, options: HostedPublishOptions) {
-        val profile = getProfileById(profileId) ?: return
-        viewModelScope.launch {
-            _isBusy.value = true
-            try {
-                repository.updateHostedConfig(
-                    profileId,
-                    profile.hostedConfig.copy(publishOptions = options)
-                )
-                when (val result = hostedProfileService.publishOrUpdate(profile, options)) {
-                    is HostedOperationResult.Published -> {
-                        repository.updateHostedConfig(
-                            profileId,
-                            profile.hostedConfig.copy(
-                                isPublished = true,
-                                publicSlug = result.slug,
-                                publicUrl = result.url,
-                                publishedAt = result.publishedAt,
-                                publishOptions = options
-                            )
-                        )
-                        showMessage("Hosted business card published.")
-                    }
-                    is HostedOperationResult.NotConfigured -> {
-                        showMessage(result.message, isError = true)
-                    }
-                    is HostedOperationResult.Error -> {
-                        showMessage(result.message, isError = true)
-                    }
-                    HostedOperationResult.Unpublished -> Unit
-                }
-            } finally {
-                _isBusy.value = false
-            }
-        }
-    }
-
-    fun unpublishHostedProfile(profileId: String) {
-        val profile = getProfileById(profileId) ?: return
-        viewModelScope.launch {
-            _isBusy.value = true
-            try {
-                when (val result = hostedProfileService.unpublish(profile)) {
-                    HostedOperationResult.Unpublished -> {
-                        repository.updateHostedConfig(
-                            profileId,
-                            profile.hostedConfig.copy(
-                                isPublished = false,
-                                publicUrl = "",
-                                publicSlug = "",
-                                publishedAt = null
-                            )
-                        )
-                        showMessage("Hosted business card unpublished.")
-                    }
-                    is HostedOperationResult.NotConfigured -> showMessage(result.message, isError = true)
-                    is HostedOperationResult.Error -> showMessage(result.message, isError = true)
-                    is HostedOperationResult.Published -> Unit
-                }
-            } finally {
-                _isBusy.value = false
-            }
-        }
-    }
-
     // --- Google Wallet ---
-
-    fun updateWalletPreferences(
-        profileId: String,
-        useHostedUrlForQr: Boolean,
-        approvedHostedUrl: String
-    ) {
-        val profile = getProfileById(profileId) ?: return
-        viewModelScope.launch {
-            repository.updateWalletConfig(
-                profileId,
-                profile.walletConfig.copy(
-                    passObjectId = profile.stableWalletPassId,
-                    useHostedUrlForQr = useHostedUrlForQr,
-                    approvedHostedUrl = approvedHostedUrl.trim()
-                )
-            )
-        }
-    }
 
     fun updateWalletLogoUrl(
         profileId: String,
@@ -484,8 +385,7 @@ class CardoraViewModel(
             return
         }
         val profile = getProfileById(profileId) ?: return
-        val requiresDeviceSdk = !isUpdate || !profile.walletConfig.isIssued || !googleWalletService.supportsInPlaceRemoteUpdate
-        if (googleWalletService.isLiveIssuanceConfigured && requiresDeviceSdk) {
+        if (googleWalletService.isLiveIssuanceConfigured) {
             if (_walletAvailability.value == WalletSdkAvailability.PLAY_SERVICES_UPDATE_REQUIRED) {
                 showMessage(
                     "Update Google Play services to add passes to Google Wallet.",
@@ -501,17 +401,6 @@ class CardoraViewModel(
                     is WalletOperationResult.LaunchSaveFlow -> {
                         _isWalletSaveInFlight.value = true
                         _pendingWalletSave.value = result
-                    }
-                    is WalletOperationResult.PassUpdated -> {
-                        repository.updateWalletConfig(
-                            profileId,
-                            profile.walletConfig.copy(
-                                passObjectId = result.passObjectId,
-                                isIssued = true,
-                                lastUpdatedAt = result.updatedAt
-                            )
-                        )
-                        showMessage("Google Wallet pass updated.")
                     }
                     is WalletOperationResult.NotConfigured -> {
                         showMessage(result.message, isError = true)
@@ -576,7 +465,6 @@ class CardoraViewModel(
             return CardoraViewModel(
                 repository = app.profileRepository,
                 backupManager = app.backupManager,
-                hostedProfileService = app.hostedProfileService,
                 googleWalletService = app.googleWalletService
             ) as T
         }

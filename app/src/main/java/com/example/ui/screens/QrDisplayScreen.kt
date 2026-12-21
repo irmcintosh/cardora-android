@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
@@ -71,7 +70,6 @@ fun QrDisplayScreen(
     customSelectionOverride: CustomShareSelection? = null,
     onNavigateBack: () -> Unit,
     onOpenCustomShare: () -> Unit,
-    onOpenHostedCard: () -> Unit,
     onFeedback: (String, Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -84,7 +82,6 @@ fun QrDisplayScreen(
                 profile,
                 customSelectionOverride ?: profile.customShareSelection
             )
-            QrContext.HOSTED_URL -> profile.hostedConfig.publicUrl.trim()
         }
     }
 
@@ -168,18 +165,6 @@ fun QrDisplayScreen(
                                     },
                                     modifier = Modifier.testTag("qr_save_image_button")
                                 )
-                                if (qrContext == QrContext.HOSTED_URL && payload.isNotBlank()) {
-                                    DropdownMenuItem(
-                                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                                        text = { Text("Copy Public URL") },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            ShareHelper.copyToClipboard(context, "Hosted Card URL", payload)
-                                            onFeedback("Copied public URL to clipboard.", false)
-                                        },
-                                        modifier = Modifier.testTag("qr_copy_url_button")
-                                    )
-                                }
                             }
                         }
                     }
@@ -263,7 +248,6 @@ fun QrDisplayScreen(
                             text = when (qrContext) {
                                 QrContext.FULL_CONTACT -> "Scan to save my contact"
                                 QrContext.CUSTOM_SHARE -> "Scan to save selected contact information"
-                                QrContext.HOSTED_URL -> payload
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -324,12 +308,6 @@ fun QrDisplayScreen(
                                     ) {
                                         Text("Share VCF")
                                     }
-                                }
-                                OutlinedButton(
-                                    onClick = onOpenHostedCard,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Use Hosted Business Card")
                                 }
                             }
                         }

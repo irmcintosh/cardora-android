@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -175,27 +174,7 @@ fun HelpFaqScreen(
                     ),
                     FaqQuestion(
                         question = "Wallet availability and limitations",
-                        answer = "Live Google Wallet pass issuance requires both Google Wallet API availability on your Android device and a configured Cardora signing backend with an approved Google Wallet Issuer ID. If unavailable, Cardora clearly informs you rather than creating placeholder passes."
-                    )
-                )
-            ),
-            FaqCategory(
-                id = "hosted_cards",
-                icon = Icons.Outlined.CloudUpload,
-                title = "Hosted business cards",
-                subtitle = "Publishing and sharing online cards",
-                items = listOf(
-                    FaqQuestion(
-                        question = "Publishing a business card",
-                        answer = "From the Share tab under Online sharing, open Hosted Business Card to choose which fields to publish and generate a public HTTPS profile link when a hosting backend is configured."
-                    ),
-                    FaqQuestion(
-                        question = "Sharing a public link",
-                        answer = "Once a card is published, you can copy its HTTPS URL or open a dedicated scannable link QR code for resumes, slides, or email signatures."
-                    ),
-                    FaqQuestion(
-                        question = "Updating and unpublishing a card",
-                        answer = "You can republish updated profile details or unpublish a hosted card at any time from the Hosted Business Card screen. Deleting local app data does not automatically unpublish cards already hosted externally."
+                        answer = "Live Google Wallet pass issuance uses the native Google Wallet Android SDK and requires Google Wallet API availability on your Android device along with a configured Google Wallet Issuer ID. If unavailable, Cardora clearly informs you rather than creating placeholder passes."
                     )
                 )
             ),
@@ -207,7 +186,7 @@ fun HelpFaqScreen(
                 items = listOf(
                     FaqQuestion(
                         question = "Creating backups",
-                        answer = "In Settings -> Data & storage -> Create Backup, Cardora exports a portable .json backup file containing your profiles, styles, primary card preference, and embedded profile/cover photos along with a SHA-256 integrity checksum."
+                        answer = "In Settings -> Data & storage -> Create Backup, Cardora exports a portable .json backup file containing your profiles, styles, Primary and Featured card preferences, and embedded profile/cover photos along with a SHA-256 integrity checksum."
                     ),
                     FaqQuestion(
                         question = "Restoring saved profiles",
@@ -230,12 +209,12 @@ fun HelpFaqScreen(
                         answer = "All profiles, cropped images, styles, and app preferences are stored locally on your device using Android's private app storage. Cardora requires no account and includes no ad SDKs or analytics trackers."
                     ),
                     FaqQuestion(
-                        question = "Publicly published information",
-                        answer = "Nothing leaves your device unless you intentionally share a QR code or contact file, publish an optional Hosted Business Card, or save a pass to Google Wallet."
+                        question = "Sharing & external services",
+                        answer = "Nothing leaves your device unless you intentionally share a QR code or contact file, save a pass to Google Wallet, or enter an optional public HTTPS image URL for a Google Wallet pass icon."
                     ),
                     FaqQuestion(
-                        question = "External integrations",
-                        answer = "Hosted Business Cards and Google Wallet pass signing use explicit user-initiated HTTPS requests when configured. Service account keys or signing secrets are never shipped inside the Android app."
+                        question = "Google Wallet integration",
+                        answer = "Google Wallet passes are created on your device using the native Google Wallet Android SDK only when you choose to add or update a pass. Service account keys or signing secrets are never shipped inside the Android app."
                     )
                 )
             )
@@ -480,7 +459,7 @@ fun AboutCardoraScreen(
                     Spacer(Modifier.height(4.dp))
 
                     Text(
-                        text = "A modern digital business card wallet for professionals. Create, organize, and share multiple professional identities using offline QR codes, contact files, optional hosted web cards, and Google Wallet passes.",
+                        text = "A modern digital business card wallet for professionals. Create, organize, and share multiple professional identities using offline QR codes, contact files, and Google Wallet passes.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -576,20 +555,20 @@ fun LegalDocumentScreen(
                 "Local-first storage" to "Cardora stores all business card profiles, contact details, styles, preferences, cropped profile photographs, and cover images locally on your device using Android's private storage.",
                 "No tracking or accounts" to "Cardora does not require an account and contains no third-party advertising SDKs, analytics trackers, or background data harvesting.",
                 "User-initiated sharing" to "QR codes and .vcf contact files are generated locally on your device. Information is shared only when you show a QR code, export a file, or invoke Android's system share sheet.",
-                "Optional online features" to "If you explicitly choose to publish a Hosted Business Card or issue a Google Wallet pass (when configured), only the profile data required for that card or pass is transmitted over HTTPS to your configured endpoint.",
-                "Deleting your data" to "You can delete individual profiles or use Settings -> Advanced -> Delete Local Data to remove all local records and cached images from this device. Removing local data does not automatically unpublish hosted web cards or delete passes already saved inside Google Wallet."
+                "Google Wallet integration" to "If you explicitly choose to save a pass to Google Wallet, only the profile details included on that pass (along with any optional public HTTPS pass icon URL you enter) are provided to Google Wallet on your device when you initiate the save flow.",
+                "Deleting your data" to "You can delete individual profiles or use Settings -> Advanced -> Delete Local Data to remove all local records and cached images from this device. Removing local data does not automatically delete passes already saved inside Google Wallet."
             )
             LegalDocumentType.TERMS -> listOf(
                 "Ownership of your content" to "You retain full ownership and responsibility for all personal, company, and contact details, photographs, logos, and links you create or share with Cardora.",
-                "Acceptable use" to "Ensure you have permission to include any third-party trademarks, company names, logos, or URLs on your digital cards and any publicly hosted profile links.",
-                "External integrations" to "Optional Hosted Business Cards and Google Wallet passes depend on external service availability and are subject to the terms of your hosting service and Google Wallet.",
+                "Acceptable use" to "Ensure you have permission to include any third-party trademarks, company names, logos, or URLs on your digital cards and Google Wallet passes.",
+                "External integrations" to "Optional Google Wallet passes and any user-provided external logo image URLs depend on external service availability and are subject to Google Wallet's terms.",
                 "Local backups" to "Exported backup files preserve your cards and photos locally. Because backups are unencrypted portable archives, store and share them carefully."
             )
             LegalDocumentType.LICENSES -> listOf(
                 "Jetpack Compose, Material 3 & AndroidX" to "UI toolkit, Room persistence, Navigation Compose, and DataStore Preferences — Licensed under the Apache License, Version 2.0.",
                 "ZXing Core" to "On-device QR code matrix encoding — Licensed under the Apache License, Version 2.0.",
-                "Coil" to "Local image loading and display — Licensed under the Apache License, Version 2.0.",
-                "OkHttp, Retrofit & Moshi" to "Optional HTTPS client and structured serialization — Licensed under the Apache License, Version 2.0.",
+                "Coil" to "Image loading and display for local photos and optional pass icon previews — Licensed under the Apache License, Version 2.0.",
+                "Moshi" to "Structured JSON serialization for local data and portable backups — Licensed under the Apache License, Version 2.0.",
                 "Google Play Services Wallet (Pay SDK)" to "Optional Google Wallet pass availability & save flow — Subject to Google APIs Terms of Service.",
                 "Bundled Fonts" to "Plus Jakarta Sans, Cormorant Garamond, and JetBrains Mono — Licensed under the SIL Open Font License (OFL)."
             )

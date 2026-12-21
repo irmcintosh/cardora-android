@@ -42,7 +42,6 @@ import com.example.data.local.ImageStorageManager
 import com.example.data.local.PreferencesStore
 import com.example.data.local.ProfileRepository
 import com.example.data.remote.GoogleWalletService
-import com.example.data.remote.HostedProfileService
 import com.example.domain.BackupManager
 import com.example.model.AccentPreset
 import com.example.model.AddressInfo
@@ -367,7 +366,6 @@ class AppearanceAndWidgetOptimizationTest {
         val viewModel = CardoraViewModel(
             repository = repository,
             backupManager = BackupManager(imageStorage),
-            hostedProfileService = HostedProfileService(context, imageStorage),
             googleWalletService = GoogleWalletService(context)
         )
         repository.saveProfile(rich, makePrimaryIfFirst = true)
