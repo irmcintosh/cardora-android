@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.cardora.vqzjmk"
     minSdk = 24
     targetSdk = 37
-    versionCode = 9
-    versionName = "9.0"
+    versionCode = 11
+    versionName = "11.0"
 
     buildConfigField("String", "GOOGLE_WALLET_ISSUER_ID", "\"3388000000023275160\"")
     buildConfigField("String", "GOOGLE_WALLET_CLASS_SUFFIX", "\"cardora_business_card\"")
