@@ -17,5 +17,10 @@ Baseline v5.0 — 2026-12-21. All checks below are pending for the next changed 
 | T-11 | Help/privacy/terms | Match implemented behavior, not planned behavior |
 | T-12 | Production Wallet access | Verify review result and TEST ONLY label on physical device |
 
+| T-13 | UI-05 stack ordering | With 1, 2, 3, 4 and more cards, verify same relative order in collapsed peeks and expanded stack; new card at back; select each foreground, browse, edit, restart, delete and restore; Primary/Featured unchanged by browsing; no missing or duplicate cards |
+
 ## Evidence and release gate
 Record build/version, device, test result, evidence and owner acceptance. Run applicable tests after each change; do not mark complete on compilation alone. Owner previously confirmed Featured browsing and published native Wallet issuance, but those observations are not a new regression run. On 2026-12-21, WAL-01 (including targeted Reissue Pass for Google backend object caching), HOST-01, and UI-01..04 local JVM/Robolectric tests (`GoogleWalletIntegrationTest`, `CardoraCoreUnitTest`, `CardoraRobolectricTest`, `FunctionalIntegrationTest`, and targeted `UiRefinementVerificationTest` suites) and debug compilation passed; physical-device verification for WAL-01, HOST-01, and UI-01..04 remains pending owner confirmation. No signing, package or version changes without authorization.
+
+## Owner evidence — 2026-12-22
+WAL-01 reissue working and HOST-01 accepted by owner on 2026-12-21. UI-02 single Featured badge visible in expanded screenshot. UI-01 bright Esri cover remains low contrast; UI-03 light theme and UI-04 issued-state verification remain outstanding. Earlier pending statements are superseded only to this extent. UI-05 root cause inspected in MyCardsScreen.kt: collapsed reverses visible background cards while expanded does not. UI-05 approved, not implemented or tested. QA-01 manual acceptance remains pending.
