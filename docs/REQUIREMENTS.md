@@ -23,8 +23,8 @@ Baseline v5.0 — 2026-12-21
 - Implemented shared deterministic back-to-front stack ordering (`WalletStackOrdering`) consumed identically by collapsed peeks (nearest two background cards, no reversal) and the expanded stack (expansion/collapse changes spacing only). Base stack order is persisted in DataStore (`stackOrderIds`, no Room schema change, legacy upgrades preserve existing `createdAt ASC` order), newly created and duplicated cards insert at the back, selecting or browsing a card temporarily moves only that card to the foreground while preserving relative order of all others, and editing, restart, deletion, and backup/restore preserve relative ordering. Featured remains the default launch foreground and Primary remains the default for Share and widget.
 - QA-01 is manual owner acceptance; no separate AI Studio regression session required.
 
-## Approved UI-06 — 2026-12-22
-- Remove the entire conditional “Sharing [profile name]” line from the Share card header for all profiles, without leaving empty spacing. Retain internal profile names in Switch Card, identity photo/name/title/organization, and the gold Primary star. Do not change selection, QR/VCF, Wallet, or other sharing behavior.
+## Implemented UI-06 (owner accepted / local tests passed) — 2026-12-22
+- Removed the conditional “Sharing [profile name]” text line and associated vertical spacing from the Share card header across all profiles in `ShareScreen.kt`. Retained internal profile names in Switch Card, identity avatar, name, title, organization, and the gold Primary star. QR, VCF, Wallet, and switching behavior remain unchanged. Local JVM/Robolectric tests passed.
 
 ## Proposed, not yet approved for implementation
 Backup metadata and bounded restore, documentation and privacy corrections, developer tap timeout.

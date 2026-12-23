@@ -283,7 +283,7 @@ class UiRefinementVerificationTest {
         composeRule.onNodeWithText("Advisory").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Sharing Advisory").assertIsDisplayed()
+        composeRule.onNodeWithText("Sharing Advisory").assertDoesNotExist()
         composeRule.onNodeWithTag("share_full_qr_button").performScrollTo().performClick()
         assertEquals(secondaryProfile.id, fullQrProfileId)
 

@@ -347,15 +347,6 @@ fun ShareScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (!isSelectedPrimary) {
-                                Text(
-                                    text = "Sharing ${selectedProfile.effectiveLabel}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
                     }
 
