@@ -19,7 +19,8 @@ data class AppPreferences(
     val featuredProfileId: String? = null,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val hasCompletedOnboarding: Boolean = false,
-    val developerModeEnabled: Boolean = false
+    val developerModeEnabled: Boolean = false,
+    val stackOrderIds: List<String> = emptyList()
 )
 
 class PreferencesStore(private val context: Context) {
@@ -30,18 +31,26 @@ class PreferencesStore(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val DEVELOPER_MODE_ENABLED = booleanPreferencesKey("developer_mode_enabled")
+        val STACK_ORDER_IDS = stringPreferencesKey("stack_order_ids")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.cardoraDataStore.data.map { prefs ->
         val mode = prefs[Keys.THEME_MODE]?.let { name ->
             runCatching { AppThemeMode.valueOf(name) }.getOrDefault(AppThemeMode.DARK)
         } ?: AppThemeMode.DARK
+        val stackOrderIds = prefs[Keys.STACK_ORDER_IDS]
+            ?.split("\n")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.distinct()
+            ?: emptyList()
         AppPreferences(
             primaryProfileId = prefs[Keys.PRIMARY_PROFILE_ID],
             featuredProfileId = prefs[Keys.FEATURED_PROFILE_ID],
             themeMode = mode,
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-            developerModeEnabled = prefs[Keys.DEVELOPER_MODE_ENABLED] ?: false
+            developerModeEnabled = prefs[Keys.DEVELOPER_MODE_ENABLED] ?: false,
+            stackOrderIds = stackOrderIds
         )
     }
 
@@ -82,6 +91,17 @@ class PreferencesStore(private val context: Context) {
     suspend fun setDeveloperModeEnabled(enabled: Boolean) {
         context.cardoraDataStore.edit { prefs ->
             prefs[Keys.DEVELOPER_MODE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setStackOrderIds(profileIds: List<String>) {
+        val cleaned = profileIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        context.cardoraDataStore.edit { prefs ->
+            if (cleaned.isEmpty()) {
+                prefs.remove(Keys.STACK_ORDER_IDS)
+            } else {
+                prefs[Keys.STACK_ORDER_IDS] = cleaned.joinToString("\n")
+            }
         }
     }
 

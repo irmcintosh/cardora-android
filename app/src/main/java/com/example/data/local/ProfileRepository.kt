@@ -1,6 +1,7 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.domain.WalletStackOrdering
 import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
 import com.example.model.CardAppearance
@@ -10,6 +11,8 @@ import com.example.model.WalletPassConfig
 import com.example.widget.CardoraWidgetProvider
 import com.example.widget.WidgetSnapshotStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
@@ -19,29 +22,46 @@ class ProfileRepository(
     private val preferencesStore: PreferencesStore,
     val imageStorage: ImageStorageManager
 ) {
-    val profilesFlow: Flow<List<BusinessCardProfile>> = dao.observeAll().map { entities ->
-        entities.mapNotNull { it.toDomain() }
+    val profilesFlow: Flow<List<BusinessCardProfile>> = combine(
+        dao.observeAll(),
+        preferencesStore.preferencesFlow.map { it.stackOrderIds }.distinctUntilChanged()
+    ) { entities, stackOrderIds ->
+        WalletStackOrdering.resolveBaseStackOrder(
+            profiles = entities.mapNotNull { it.toDomain() },
+            persistedStackOrderIds = stackOrderIds
+        )
     }
 
     val preferencesFlow: Flow<AppPreferences> = preferencesStore.preferencesFlow
 
-    suspend fun getAllProfilesOnce(): List<BusinessCardProfile> =
-        dao.getAllOnce().mapNotNull { it.toDomain() }
+    suspend fun getAllProfilesOnce(): List<BusinessCardProfile> {
+        val domainProfiles = dao.getAllOnce().mapNotNull { it.toDomain() }
+        val stackOrderIds = preferencesStore.getPreferencesOnce().stackOrderIds
+        return WalletStackOrdering.resolveBaseStackOrder(domainProfiles, stackOrderIds)
+    }
 
     suspend fun getPreferencesOnce(): AppPreferences = preferencesStore.getPreferencesOnce()
 
     suspend fun saveProfile(profile: BusinessCardProfile, makePrimaryIfFirst: Boolean = true): BusinessCardProfile {
-        val existingList = dao.getAllOnce()
-        val previous = existingList.firstOrNull { it.id == profile.id }?.toDomain()
-        val existingCount = existingList.size
+        val existingOrdered = getAllProfilesOnce()
+        val previous = existingOrdered.firstOrNull { it.id == profile.id }
+        val existingCount = existingOrdered.size
         val now = System.currentTimeMillis()
         val withWalletId = profile.copy(
             walletConfig = profile.walletConfig.copy(
                 passObjectId = profile.stableWalletPassId
             ),
+            createdAt = previous?.createdAt ?: profile.createdAt,
             updatedAt = now
         )
         dao.upsert(CardProfileEntity.fromDomain(withWalletId))
+        if (previous == null) {
+            val updatedOrder = WalletStackOrdering.insertAtBack(
+                existingBaseIds = existingOrdered.map { it.id },
+                newProfileId = withWalletId.id
+            )
+            preferencesStore.setStackOrderIds(updatedOrder)
+        }
 
         // Clean up replaced local photo/cover files only if no remaining profile still references them
         val remainingProfiles = dao.getAllOnce().mapNotNull { it.toDomain() }
@@ -79,6 +99,7 @@ class ProfileRepository(
     }
 
     suspend fun duplicateProfile(source: BusinessCardProfile): BusinessCardProfile {
+        val existingOrdered = getAllProfilesOnce()
         val newId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
         val duplicatedPhoto = imageStorage.duplicateImage(source.photoPath, "photo")
@@ -98,34 +119,44 @@ class ProfileRepository(
             updatedAt = now
         )
         dao.upsert(CardProfileEntity.fromDomain(copy))
-        // Duplication creates an inactive non-primary copy; primary widget snapshot is unchanged.
+        preferencesStore.setStackOrderIds(
+            WalletStackOrdering.insertAtBack(
+                existingBaseIds = existingOrdered.map { it.id },
+                newProfileId = copy.id
+            )
+        )
+        // Duplication creates a new card at the back; primary widget snapshot is unchanged.
         return copy
     }
 
     suspend fun deleteProfile(profileId: String) {
-        val existing = dao.getById(profileId)?.toDomain()
+        val existingOrdered = getAllProfilesOnce()
+        val existing = existingOrdered.firstOrNull { it.id == profileId }
         dao.deleteById(profileId)
-        val remaining = dao.getAllOnce().mapNotNull { it.toDomain() }
+        val remaining = existingOrdered.filter { it.id != profileId }
+        val prefs = preferencesStore.getPreferencesOnce()
+        if (prefs.stackOrderIds.isNotEmpty() || remaining.isEmpty()) {
+            preferencesStore.setStackOrderIds(remaining.map { it.id })
+        }
         if (existing != null) {
             val referenced = remaining.flatMap { listOfNotNull(it.photoPath, it.coverPath) }.toSet()
             if (existing.photoPath !in referenced) imageStorage.deleteImageFile(existing.photoPath)
             if (existing.coverPath !in referenced) imageStorage.deleteImageFile(existing.coverPath)
         }
-        val prefs = preferencesStore.getPreferencesOnce()
         val deletedWasPrimary = prefs.primaryProfileId == profileId
-        val newPrimaryId = if (deletedWasPrimary) remaining.firstOrNull()?.id else prefs.primaryProfileId
+        val newPrimaryId = if (deletedWasPrimary) remaining.lastOrNull()?.id else prefs.primaryProfileId
         if (deletedWasPrimary) {
             preferencesStore.setPrimaryProfileId(newPrimaryId)
         }
         val deletedWasFeatured = prefs.featuredProfileId == profileId
         if (deletedWasFeatured) {
             val fallbackFeatured = newPrimaryId?.takeIf { id -> remaining.any { it.id == id } }
-                ?: remaining.firstOrNull()?.id
+                ?: remaining.lastOrNull()?.id
             preferencesStore.setFeaturedProfileId(fallbackFeatured)
         }
         val snapshot = WidgetSnapshotStore.loadSnapshot(context)
         if (deletedWasPrimary || remaining.isEmpty() || snapshot == null || snapshot.profileId == profileId) {
-            val newPrimary = remaining.firstOrNull { it.id == newPrimaryId } ?: remaining.firstOrNull()
+            val newPrimary = remaining.firstOrNull { it.id == newPrimaryId } ?: remaining.lastOrNull()
             if (newPrimary == null) {
                 WidgetSnapshotStore.clearToEmptyState(context)
             } else {
@@ -204,8 +235,9 @@ class ProfileRepository(
     ) {
         val entities = profiles.map { CardProfileEntity.fromDomain(it) }
         dao.replaceAllAtomic(entities)
+        preferencesStore.setStackOrderIds(profiles.map { it.id })
         val validPrimary = primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
-            ?: profiles.firstOrNull()?.id
+            ?: profiles.lastOrNull()?.id
         val validFeatured = featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: validPrimary
         preferencesStore.setPrimaryProfileId(validPrimary)

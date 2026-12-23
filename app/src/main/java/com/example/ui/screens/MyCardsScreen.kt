@@ -129,6 +129,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
+import com.example.domain.WalletStackOrder
+import com.example.domain.WalletStackOrdering
 import com.example.model.AppThemeMode
 import com.example.model.BusinessCardProfile
 import com.example.ui.components.CardoraBrandMark
@@ -195,7 +197,7 @@ fun MyCardsScreen(
     val resolvedFeaturedId = remember(profiles, featuredProfileId, primaryProfileId) {
         featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
-            ?: profiles.firstOrNull()?.id
+            ?: profiles.lastOrNull()?.id
     }
 
     // Temporary Currently Viewed card while browsing (initialized from Featured on launch)
@@ -203,10 +205,23 @@ fun MyCardsScreen(
         viewedProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: resolvedFeaturedId
     }
-    val viewedIndex = remember(profiles, resolvedViewedId) {
-        profiles.indexOfFirst { it.id == resolvedViewedId }.coerceAtLeast(0)
+
+    // Shared deterministic back-to-front stack order (used identically by collapsed peeks and expanded stack)
+    val stackOrder = remember(profiles, resolvedViewedId) {
+        WalletStackOrdering.computeStackOrder(
+            baseProfilesBackToFront = profiles,
+            viewedProfileId = resolvedViewedId
+        )
     }
-    val viewedProfile = profiles.getOrNull(viewedIndex)
+    val viewedProfile = stackOrder.foreground
+
+    // Front-to-back horizontal pager order so frontmost base card is page 0 and swiping left steps deeper
+    val pagerProfiles = remember(profiles) {
+        WalletStackOrdering.pagerOrderFrontToBack(profiles)
+    }
+    val viewedPagerIndex = remember(pagerProfiles, resolvedViewedId) {
+        pagerProfiles.indexOfFirst { it.id == resolvedViewedId }.coerceAtLeast(0)
+    }
 
     LaunchedEffect(resolvedViewedId) {
         if (pendingViewedSyncId == resolvedViewedId) {
@@ -551,8 +566,7 @@ fun MyCardsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     ExpandedWalletStack(
-                        profiles = profiles,
-                        viewedProfileId = viewedProfile.id,
+                        stackOrder = stackOrder,
                         featuredProfileId = resolvedFeaturedId,
                         primaryProfileId = primaryProfileId,
                         isDarkTheme = isDarkTheme,
@@ -569,19 +583,19 @@ fun MyCardsScreen(
                     Spacer(Modifier.height(24.dp))
                 }
             } else {
-                val targetPage = remember(profiles, pendingViewedSyncId, viewedIndex) {
+                val targetPage = remember(pagerProfiles, pendingViewedSyncId, viewedPagerIndex) {
                     val pendingIdx = pendingViewedSyncId?.let { id ->
-                        profiles.indexOfFirst { it.id == id }
+                        pagerProfiles.indexOfFirst { it.id == id }
                     } ?: -1
-                    if (pendingIdx in profiles.indices) pendingIdx else viewedIndex
+                    if (pendingIdx in pagerProfiles.indices) pendingIdx else viewedPagerIndex
                 }
                 val pagerState = rememberPagerState(
                     initialPage = targetPage,
-                    pageCount = { profiles.size }
+                    pageCount = { pagerProfiles.size }
                 )
 
                 val currentViewedIdState = rememberUpdatedState(viewedProfile.id)
-                val currentProfilesState = rememberUpdatedState(profiles)
+                val currentPagerProfilesState = rememberUpdatedState(pagerProfiles)
                 val pendingSyncState = rememberUpdatedState(pendingViewedSyncId)
 
                 // Sync pager -> temporary Currently Viewed card when user swipes horizontally
@@ -591,7 +605,7 @@ fun MyCardsScreen(
                         .distinctUntilChanged()
                         .drop(1)
                         .collect { page ->
-                            val target = currentProfilesState.value.getOrNull(page)
+                            val target = currentPagerProfilesState.value.getOrNull(page)
                             if (
                                 target != null &&
                                 pendingSyncState.value == null &&
@@ -603,15 +617,15 @@ fun MyCardsScreen(
                 }
 
                 // Sync Currently Viewed card -> pager when changed externally (expanded selection, Set as Featured, widget, etc.)
-                LaunchedEffect(targetPage, profiles.size) {
-                    if (pagerState.currentPage != targetPage && targetPage in profiles.indices) {
+                LaunchedEffect(targetPage, pagerProfiles.size) {
+                    if (pagerState.currentPage != targetPage && targetPage in pagerProfiles.indices) {
                         pagerState.scrollToPage(targetPage)
                     }
                 }
 
                 val paginationListState = rememberLazyListState()
-                LaunchedEffect(targetPage, profiles.size) {
-                    if (profiles.size > 6 && targetPage in profiles.indices) {
+                LaunchedEffect(targetPage, pagerProfiles.size) {
+                    if (pagerProfiles.size > 6 && targetPage in pagerProfiles.indices) {
                         paginationListState.animateScrollToItem(targetPage)
                     }
                 }
@@ -627,7 +641,8 @@ fun MyCardsScreen(
                     Spacer(Modifier.height(10.dp))
 
                     CollapsedWalletStackWithPager(
-                        profiles = profiles,
+                        stackOrder = stackOrder,
+                        pagerProfiles = pagerProfiles,
                         viewedProfile = viewedProfile,
                         featuredProfileId = resolvedFeaturedId,
                         primaryProfileId = primaryProfileId,
@@ -652,7 +667,7 @@ fun MyCardsScreen(
                                 .fillMaxWidth()
                                 .testTag("my_cards_pagination")
                         ) {
-                            itemsIndexed(profiles, key = { _, item -> item.id }) { index, item ->
+                            itemsIndexed(pagerProfiles, key = { _, item -> item.id }) { index, item ->
                                 val isSelected = pagerState.currentPage == index
                                 val dotWidth by animateDpAsState(
                                     targetValue = if (isSelected) 16.dp else 8.dp,
@@ -680,7 +695,7 @@ fun MyCardsScreen(
                                             }
                                         }
                                         .semantics {
-                                            contentDescription = "Select ${item.effectiveLabel}, card ${index + 1} of ${profiles.size}"
+                                            contentDescription = "Select ${item.effectiveLabel}, card ${index + 1} of ${pagerProfiles.size}"
                                             selected = isSelected
                                         }
                                         .testTag("my_cards_dot_${item.id}"),
@@ -732,7 +747,8 @@ fun MyCardsScreen(
 
 @Composable
 private fun CollapsedWalletStackWithPager(
-    profiles: List<BusinessCardProfile>,
+    stackOrder: WalletStackOrder,
+    pagerProfiles: List<BusinessCardProfile>,
     viewedProfile: BusinessCardProfile,
     featuredProfileId: String?,
     primaryProfileId: String?,
@@ -743,11 +759,10 @@ private fun CollapsedWalletStackWithPager(
     onOpenCompleteCard: (String) -> Unit,
     onOpenCardMenu: (String) -> Unit
 ) {
-    val hasMultiple = profiles.size >= 2
-    val backProfiles = remember(profiles, viewedProfile.id) {
-        profiles.filter { it.id != viewedProfile.id }
-    }
-    val maxVisiblePeeks = minOf(backProfiles.size, 2)
+    val hasMultiple = pagerProfiles.size >= 2
+    // Nearest two background cards in the exact same back-to-front order as the expanded stack
+    val collapsedPeeks = stackOrder.collapsedPeeksBackToFront
+    val maxVisiblePeeks = collapsedPeeks.size
     val peekStep = 11.dp
     val topPeekTotal = peekStep * maxVisiblePeeks
 
@@ -765,7 +780,7 @@ private fun CollapsedWalletStackWithPager(
         val cardHeight = cardWidth / 1.586f
 
         val verticalGestureModifier = if (hasMultiple) {
-            Modifier.pointerInput(profiles.size, viewedProfile.id) {
+            Modifier.pointerInput(pagerProfiles.size, viewedProfile.id) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     var dragDelta = 0f
@@ -807,10 +822,10 @@ private fun CollapsedWalletStackWithPager(
                 .align(Alignment.TopCenter)
                 .then(verticalGestureModifier)
         ) {
-            // Back cards peeking cleanly above the foreground card matching approved mockup
+            // Nearest background cards peeking above the foreground in identical back-to-front order
             if (hasMultiple) {
-                backProfiles.take(maxVisiblePeeks).reversed().forEachIndexed { revIdx, backProfile ->
-                    val depthFromFront = maxVisiblePeeks - revIdx // 2 (furthest), 1 (closest behind foreground)
+                collapsedPeeks.forEachIndexed { peekIdx, backProfile ->
+                    val depthFromFront = maxVisiblePeeks - peekIdx // 2 (furthest visible), 1 (nearest behind foreground)
                     val targetY = (topPeekTotal - (peekStep * depthFromFront)).coerceAtLeast(0.dp)
                     val scale = (1f - depthFromFront * 0.055f).coerceAtLeast(0.86f)
                     val scrim = (depthFromFront * 0.08f).coerceAtMost(0.24f)
@@ -827,12 +842,13 @@ private fun CollapsedWalletStackWithPager(
                             depthScrimAlpha = scrim,
                             onOverflowClick = null,
                             modifier = Modifier
-                                .zIndex((maxVisiblePeeks - depthFromFront).toFloat())
+                                .zIndex(peekIdx.toFloat())
                                 .offset(y = targetY)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
                                 }
+                                .testTag("wallet_peek_${backProfile.id}")
                         )
                     }
                 }
@@ -851,7 +867,7 @@ private fun CollapsedWalletStackWithPager(
                     .height(cardHeight)
                     .testTag("my_cards_pager")
             ) { page ->
-                val profile = profiles[page]
+                val profile = pagerProfiles[page]
                 val isForeground = pagerState.currentPage == page
                 WalletBusinessCard(
                     profile = profile,
@@ -881,8 +897,7 @@ private fun CollapsedWalletStackWithPager(
 
 @Composable
 private fun ExpandedWalletStack(
-    profiles: List<BusinessCardProfile>,
-    viewedProfileId: String?,
+    stackOrder: WalletStackOrder,
     featuredProfileId: String?,
     primaryProfileId: String?,
     isDarkTheme: Boolean,
@@ -893,11 +908,9 @@ private fun ExpandedWalletStack(
     val step = 144.dp
     val dpSpec = if (reducedMotion) snap<Dp>() else tween(260, easing = FastOutSlowInEasing)
 
-    // Render other cards behind (0..lastIndex-1) and the currently viewed card LAST so it stays visually frontmost
-    val orderedProfiles = remember(profiles, viewedProfileId) {
-        val viewed = profiles.firstOrNull { it.id == viewedProfileId }
-        if (viewed == null) profiles else profiles.filter { it.id != viewedProfileId } + viewed
-    }
+    // Uses the exact same back-to-front stack order as collapsed peeks; expansion changes spacing only
+    val orderedProfiles = stackOrder.orderedBackToFront
+    val viewedProfileId = stackOrder.foreground?.id
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val cardWidth = if (maxWidth > 440.dp) 440.dp else maxWidth

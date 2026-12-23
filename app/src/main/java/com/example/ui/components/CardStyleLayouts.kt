@@ -30,9 +30,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -837,6 +842,33 @@ internal fun HorizonCardLayout(
 ) {
     val isPreview = renderMode == CardRenderMode.PREVIEW
     val heroHeight = if (isPreview) 154.dp else 206.dp
+    val hasCover = hasValidLocalImage(profile.coverPath)
+    val coverContrastProfile by produceState(
+        initialValue = if (hasCover) CoverContrastAnalyzer.getCached(profile.coverPath) else null,
+        key1 = profile.coverPath,
+        key2 = hasCover
+    ) {
+        value = if (hasCover) {
+            withContext(Dispatchers.IO) {
+                CoverContrastAnalyzer.analyzeCoverFile(profile.coverPath)
+            }
+        } else {
+            null
+        }
+    }
+    val isBrightCover = hasCover && (coverContrastProfile?.isBrightCover ?: true)
+    val horizonTitleColor = remember(accent, isBrightCover) {
+        val worstCaseHeroBackdrop = if (isBrightCover) {
+            CoverContrastAnalyzer.compositeOver(Color(0xD80B1220), Color.White)
+        } else {
+            Color(0xFF0B1220)
+        }
+        CoverContrastAnalyzer.ensureReadableOnDarkSurface(
+            accent = accent,
+            effectiveBackdrop = worstCaseHeroBackdrop,
+            minRatio = 5.0
+        )
+    }
     val horizonTextShadow = Shadow(
         color = Color(0xCC000000),
         offset = Offset(0f, 1.2f),
@@ -867,11 +899,19 @@ internal fun HorizonCardLayout(
                         .matchParentSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0x200B1220),
-                                    Color(0x950B1220),
-                                    Color(0xF80B1220)
-                                )
+                                colors = if (isBrightCover) {
+                                    listOf(
+                                        Color(0x240B1220),
+                                        Color(0xA60B1220),
+                                        Color(0xF80B1220)
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0x140B1220),
+                                        Color(0x700B1220),
+                                        Color(0xEC0B1220)
+                                    )
+                                }
                             )
                         )
                 )
@@ -917,10 +957,10 @@ internal fun HorizonCardLayout(
                             Text(
                                 text = profile.title,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     shadow = horizonTextShadow
                                 ),
-                                color = accent,
+                                color = horizonTitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

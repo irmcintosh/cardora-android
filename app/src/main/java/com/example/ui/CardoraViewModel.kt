@@ -86,7 +86,7 @@ class CardoraViewModel(
         }
     ) { profiles, prefs, sessionViewedId, walletAvail, extra ->
         val validPrimary = prefs.primaryProfileId?.takeIf { id -> profiles.any { it.id == id } }
-            ?: profiles.firstOrNull()?.id
+            ?: profiles.lastOrNull()?.id
         val validFeatured = prefs.featuredProfileId?.takeIf { id -> profiles.any { it.id == id } }
             ?: validPrimary
 
@@ -198,7 +198,7 @@ class CardoraViewModel(
         viewModelScope.launch {
             val wasEmpty = uiState.value.profiles.isEmpty()
             val saved = repository.saveProfile(profile, makePrimaryIfFirst = true)
-            if (wasEmpty || isNewCard) {
+            if (wasEmpty) {
                 hasInitializedSessionViewed = true
                 _viewedProfileId.value = saved.id
             }
@@ -209,10 +209,13 @@ class CardoraViewModel(
 
     fun loadOptionalDemoProfile(onLoaded: (BusinessCardProfile) -> Unit = {}) {
         viewModelScope.launch {
+            val wasEmpty = uiState.value.profiles.isEmpty()
             val demo = DemoProfileFactory.createSampleProfile()
             val saved = repository.saveProfile(demo, makePrimaryIfFirst = true)
-            hasInitializedSessionViewed = true
-            _viewedProfileId.value = saved.id
+            if (wasEmpty) {
+                hasInitializedSessionViewed = true
+                _viewedProfileId.value = saved.id
+            }
             showMessage("Optional sample demo card loaded.")
             onLoaded(saved)
         }
@@ -235,7 +238,7 @@ class CardoraViewModel(
                 _viewedProfileId.value = prefs.featuredProfileId
                     ?.takeIf { id -> remaining.any { it.id == id } }
                     ?: prefs.primaryProfileId?.takeIf { id -> remaining.any { it.id == id } }
-                    ?: remaining.firstOrNull()?.id
+                    ?: remaining.lastOrNull()?.id
             }
             showMessage("Profile deleted.")
         }
@@ -313,7 +316,7 @@ class CardoraViewModel(
                     )
                     val newPrimary = preview.document.primaryProfileId
                         ?.takeIf { id -> restoredProfiles.any { it.id == id } }
-                        ?: restoredProfiles.firstOrNull()?.id
+                        ?: restoredProfiles.lastOrNull()?.id
                     val newFeatured = preview.document.featuredProfileId
                         ?.takeIf { id -> restoredProfiles.any { it.id == id } }
                         ?: newPrimary

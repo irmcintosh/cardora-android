@@ -86,7 +86,7 @@ class ProfilesWalletUiTest {
         composeRule.setContent {
             CardoraTheme(themeMode = AppThemeMode.DARK) {
                 MyCardsScreen(
-                    profiles = listOf(primaryCard, secondaryCard),
+                    profiles = listOf(secondaryCard, primaryCard),
                     featuredProfileId = primaryCard.id,
                     viewedProfileId = activeIdState,
                     primaryProfileId = primaryCard.id,
@@ -201,7 +201,7 @@ class ProfilesWalletUiTest {
         composeRule.setContent {
             CardoraTheme(themeMode = AppThemeMode.DARK) {
                 MyCardsScreen(
-                    profiles = listOf(primaryCard, secondaryCard),
+                    profiles = listOf(secondaryCard, primaryCard),
                     featuredProfileId = primaryCard.id,
                     viewedProfileId = activeIdState,
                     primaryProfileId = primaryCard.id,

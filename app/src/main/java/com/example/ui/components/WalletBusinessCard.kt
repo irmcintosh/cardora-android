@@ -31,8 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,6 +119,39 @@ fun WalletBusinessCard(
     }
     val featuredBadgeColor = if (usesDarkFace) Color(0xFF4ADE80) else Color(0xFF059669)
 
+    val coverContrastProfile by produceState(
+        initialValue = if (hasCover) CoverContrastAnalyzer.getCached(profile.coverPath) else null,
+        key1 = profile.coverPath,
+        key2 = hasCover
+    ) {
+        value = if (hasCover) {
+            withContext(Dispatchers.IO) {
+                CoverContrastAnalyzer.analyzeCoverFile(profile.coverPath)
+            }
+        } else {
+            null
+        }
+    }
+
+    val coverContrastStyle = remember(
+        hasCover,
+        effectiveAccent,
+        featuredBadgeColor,
+        isExpanded,
+        coverContrastProfile
+    ) {
+        if (hasCover) {
+            CoverContrastAnalyzer.resolveWalletCoverStyle(
+                accent = effectiveAccent,
+                featuredColor = featuredBadgeColor,
+                isExpanded = isExpanded,
+                contrastProfile = coverContrastProfile
+            )
+        } else {
+            null
+        }
+    }
+
     // Contrast shadow protecting text readability over light, dark, and complex cover images
     val textContrastShadow = if (hasCover) {
         Shadow(
@@ -151,7 +187,8 @@ fun WalletBusinessCard(
                 hasCover = hasCover,
                 accent = effectiveAccent,
                 usesDarkFace = usesDarkFace,
-                isBackCardInStack = !isSelected && !isExpanded
+                isBackCardInStack = !isSelected && !isExpanded,
+                coverContrastStyle = coverContrastStyle
             )
 
             // 2. Style cues (editorial margin or subtle top accent band on stacked back cards)
@@ -242,8 +279,11 @@ fun WalletBusinessCard(
                         if (isPrimary) {
                             WalletInlineStatusDot(
                                 label = "Primary",
-                                accent = effectiveAccent,
-                                usesDarkFace = usesDarkFace
+                                accent = coverContrastStyle?.inlineBadgeTextColor ?: effectiveAccent,
+                                usesDarkFace = usesDarkFace,
+                                backgroundOverride = coverContrastStyle?.inlineBadgeBackground,
+                                borderOverride = coverContrastStyle?.inlineBadgeBorder,
+                                modifier = Modifier.testTag("wallet_inline_primary_badge_${profile.id}")
                             )
                         }
                     }
@@ -270,8 +310,19 @@ fun WalletBusinessCard(
                         shape = avatarShape
                     )
 
+                    val identityTextColumnModifier = if (coverContrastStyle?.useLocalizedTextBackdrop == true) {
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(coverContrastStyle.localizedTextBackdropColor)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("wallet_localized_text_scrim_${profile.id}")
+                    } else {
+                        Modifier.weight(1f)
+                    }
+
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = identityTextColumnModifier,
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
@@ -305,7 +356,7 @@ fun WalletBusinessCard(
                                     fontSize = 14.sp,
                                     shadow = textContrastShadow
                                 ),
-                                color = effectiveAccent,
+                                color = coverContrastStyle?.titleColor ?: effectiveAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -352,14 +403,16 @@ fun WalletBusinessCard(
                     ) {
                         if (isPrimary) {
                             WalletPrimaryBadge(
-                                accent = effectiveAccent,
-                                usesDarkFace = usesDarkFace
+                                accent = coverContrastStyle?.footerPrimaryTextColor ?: effectiveAccent,
+                                usesDarkFace = usesDarkFace,
+                                backgroundOverride = coverContrastStyle?.footerBadgeBackground
                             )
                         }
                         if (isFeatured) {
                             WalletFeaturedBadge(
-                                featuredColor = featuredBadgeColor,
-                                usesDarkFace = usesDarkFace
+                                featuredColor = coverContrastStyle?.footerFeaturedTextColor ?: featuredBadgeColor,
+                                usesDarkFace = usesDarkFace,
+                                backgroundOverride = coverContrastStyle?.footerBadgeBackground
                             )
                         }
                         if (profile.isDemoData && !isPrimary && !isFeatured) {
@@ -452,7 +505,8 @@ private fun WalletCardArtworkLayer(
     hasCover: Boolean,
     accent: Color,
     usesDarkFace: Boolean,
-    isBackCardInStack: Boolean
+    isBackCardInStack: Boolean,
+    coverContrastStyle: WalletCoverContrastStyle? = null
 ) {
     var coverLoadFailed by remember(coverPath) { mutableStateOf(false) }
     val showCover = hasCover && !coverLoadFailed
@@ -468,19 +522,18 @@ private fun WalletCardArtworkLayer(
                 .fillMaxSize()
                 .testTag("wallet_card_cover_image")
         )
-        // Smooth readability gradient keeping the upper cover vibrant while ensuring readable identity text below
+        // Adaptive readability gradient: stays light on already-dark covers and protects identity zones on bright covers
+        val stops = coverContrastStyle?.scrimStops ?: arrayOf(
+            0.0f to Color(0x280B1324),
+            0.25f to Color(0x550B1324),
+            0.48f to Color(0xB80C1528),
+            0.72f to Color(0xEE0C1528),
+            1.0f to Color(0xFC0C1528)
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color(0x280B1324),
-                        0.25f to Color(0x550B1324),
-                        0.48f to Color(0xB80C1528),
-                        0.72f to Color(0xEE0C1528),
-                        1.0f to Color(0xFC0C1528)
-                    )
-                )
+                .background(Brush.verticalGradient(colorStops = stops))
         )
         if (isBackCardInStack) {
             // Subtle accent top wash so stacked background cards remain color-distinct in the fan
@@ -678,11 +731,15 @@ private fun WalletMiniAvatar(
 }
 
 @Composable
-private fun WalletPrimaryBadge(accent: Color, usesDarkFace: Boolean) {
+private fun WalletPrimaryBadge(
+    accent: Color,
+    usesDarkFace: Boolean,
+    backgroundOverride: Color? = null
+) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = accent.copy(alpha = if (usesDarkFace) 0.16f else 0.12f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.72f))
+        color = backgroundOverride ?: accent.copy(alpha = if (usesDarkFace) 0.16f else 0.12f),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (backgroundOverride != null) 0.80f else 0.72f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -711,11 +768,15 @@ private fun WalletPrimaryBadge(accent: Color, usesDarkFace: Boolean) {
 }
 
 @Composable
-private fun WalletFeaturedBadge(featuredColor: Color, usesDarkFace: Boolean) {
+private fun WalletFeaturedBadge(
+    featuredColor: Color,
+    usesDarkFace: Boolean,
+    backgroundOverride: Color? = null
+) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = featuredColor.copy(alpha = if (usesDarkFace) 0.14f else 0.12f),
-        border = BorderStroke(1.dp, featuredColor.copy(alpha = 0.72f))
+        color = backgroundOverride ?: featuredColor.copy(alpha = if (usesDarkFace) 0.14f else 0.12f),
+        border = BorderStroke(1.dp, featuredColor.copy(alpha = if (backgroundOverride != null) 0.80f else 0.72f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -772,11 +833,16 @@ private fun WalletStatusPill(
 private fun WalletInlineStatusDot(
     label: String,
     accent: Color,
-    usesDarkFace: Boolean
+    usesDarkFace: Boolean,
+    backgroundOverride: Color? = null,
+    borderOverride: Color? = null,
+    modifier: Modifier = Modifier
 ) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = accent.copy(alpha = if (usesDarkFace) 0.18f else 0.14f)
+        color = backgroundOverride ?: accent.copy(alpha = if (usesDarkFace) 0.18f else 0.14f),
+        border = borderOverride?.let { BorderStroke(0.85.dp, it) }
     ) {
         Text(
             text = label,
@@ -788,7 +854,7 @@ private fun WalletInlineStatusDot(
             color = accent,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
